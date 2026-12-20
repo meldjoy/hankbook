@@ -27,3 +27,10 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 Third-party components, models, and sample pages included in this
 repository remain under their own licences or public-domain status. See
 THIRD_PARTY.md.
+
+Text recognition (OCR) uses the Tesseract OCR engine through tesseract.js
+(version 5.1.1), with Tesseract's English model (tessdata "best_int").
+Tesseract, tesseract.js and the English model are licensed under the
+Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0),
+not under the terms above. They run inside the user's browser; pages are
+not sent anywhere for recognition.
