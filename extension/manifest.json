@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Yarnchive",
+  "short_name": "Yarnchive",
+  "version": "0.1.0",
+  "description": "Read printed knitting and crochet patterns from PDFs and scans, and label them for open training data. Everything stays on your computer.",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": { "default_title": "Open in Yarnchive", "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" } },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["contextMenus", "activeTab"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "homepage_url": "https://github.com/meldjoy-wil/yarnchive"
+}

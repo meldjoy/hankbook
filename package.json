@@ -12,7 +12,8 @@
     "build": "vite build && node scripts/build-cli.mjs",
     "check": "tsc --noEmit",
     "test": "node scripts/build-cli.mjs && node tests/run.mjs",
-    "cli": "node scripts/build-cli.mjs"
+    "cli": "node scripts/build-cli.mjs",
+    "build:extension": "node scripts/build-extension.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.4",

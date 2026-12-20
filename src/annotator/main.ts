@@ -387,7 +387,7 @@ function render() {
 
 const header = () => `
   <header class="top">
-    <button class="brand" data-act="home" aria-label="Yarnchive home"><span class="mark" aria-hidden="true">✣</span> Yarnchive</button>
+    <button class="brand" data-act="home" aria-label="Yarnchive home"><img class="mark" src="icon.svg" alt="" width="30" height="30"> Yarnchive</button>
     ${S.doc ? `<span class="doc-title" title="${esc(S.doc.provenance.title ?? '')}">${esc(S.doc.provenance.title || S.doc.file.name)}</span>` : '<span class="doc-title">Pattern pages into training data</span>'}
     <label class="btn primary">Open file<input type="file" accept="application/pdf,image/*,.json" multiple data-act="open" hidden></label>
   </header>`;
@@ -950,3 +950,67 @@ window.addEventListener('resize', () => {
 
 render();
 fillLibrary();
+openFromLink();
+
+// ------------------------------------------------------------------ opened with ?src=…
+// The Chrome extension (and any link) can open a PDF or page image by address:
+//   index.html?src=https://example.org/leaflet.pdf
+async function openFromLink() {
+  const src = new URLSearchParams(location.search).get('src');
+  if (!src || !/^(https?|file):/i.test(src)) return;
+  history.replaceState(null, '', location.pathname);
+  const name = decodeURIComponent(src.split(/[?#]/)[0].split('/').pop() || 'page');
+  const ext = (globalThis as { chrome?: { permissions?: { contains: (p: object) => Promise<boolean>; request: (p: object) => Promise<boolean> } } }).chrome;
+  const origin = (() => {
+    try {
+      return new URL(src).origin + '/*';
+    } catch {
+      return null;
+    }
+  })();
+  const load = async () => {
+    // Public files first; with the site's permission, send its cookies too (for files behind a sign-in)
+    let res = await fetch(src, { credentials: 'omit' }).catch(() => null);
+    if ((!res || !res.ok) && origin && ext?.permissions && (await ext.permissions.contains({ origins: [origin] }))) res = await fetch(src, { credentials: 'include' });
+    if (!res) throw new Error('The download was blocked.');
+    if (!res.ok) throw new Error(`The page answered ${res.status}.`);
+    const blob = await res.blob();
+    const type = blob.type || (/\.pdf$/i.test(name) ? 'application/pdf' : 'image/jpeg');
+    await openFiles([new File([blob], name, { type })]);
+    if (S.doc) {
+      S.doc.provenance.sourceUrl = src;
+      S.doc.provenance.source = S.doc.provenance.source ?? new URL(src).hostname;
+      persist();
+      render();
+    }
+  };
+  try {
+    await load();
+  } catch {
+    // In the extension, Yarnchive may first need permission to read files from that site
+    if (ext?.permissions && origin && !src.startsWith('file:') && !(await ext.permissions.contains({ origins: [origin] }))) {
+      const host = new URL(src).hostname;
+      flashAction(`Yarnchive needs permission to read files from ${host}.`, 'Allow', async () => {
+        if (await ext.permissions!.request({ origins: [origin] })) load().catch((e) => flash(`Couldn’t open it: ${e instanceof Error ? e.message : e}`));
+      });
+    } else if (src.startsWith('file:')) {
+      flash('To open files from your computer, turn on “Allow access to file URLs” for Yarnchive in chrome://extensions. Or use Open file.');
+    } else {
+      flash('Couldn’t download that file. Save it, then use Open file.');
+    }
+  }
+}
+
+// A message with one button, for actions that need a click (like granting permission)
+function flashAction(msg: string, label: string, act: () => void) {
+  const bar = document.createElement('div');
+  bar.className = 'actionbar';
+  bar.setAttribute('role', 'alert');
+  bar.innerHTML = `<span></span><button class="btn primary"></button><button class="icon" aria-label="Dismiss">✕</button>`;
+  bar.querySelector('span')!.textContent = msg;
+  const [go, close] = bar.querySelectorAll('button');
+  go.textContent = label;
+  go.addEventListener('click', () => (bar.remove(), act()));
+  close.addEventListener('click', () => bar.remove());
+  document.body.appendChild(bar);
+}

@@ -16,6 +16,34 @@ Licence: Apache-2.0. Every dependency is open source (see `THIRD_PARTY.md`).
 | `python/` | `prepare.py` (300 dpi render, OpenCV deskew, Tesseract; keeps the untouched scan), `to_hf.py`, `train.py` (LiLT), `predict.py` (model labels go back for review), `export_onnx.py`. |
 | `data/seed/` | Silver-labelled seed documents from public-domain Project Gutenberg pattern books, not yet reviewed. |
 
+## Chrome extension
+
+Yarnchive also comes as a Chrome extension with the whole annotator inside it. It works offline, and nothing is uploaded.
+
+- **Toolbar button:** opens the PDF or image in the current tab, or the annotator's home page.
+- **Right-click a PDF link:** "Open in Yarnchive".
+- **Right-click an image:** "Read this image in Yarnchive", for scans in online archives.
+- **Right-click while viewing a PDF:** "Open this PDF in Yarnchive".
+- **The source address is recorded** as the document's source link, for provenance.
+- **Site access is asked for as needed.** If a site blocks downloads from extensions, Yarnchive asks for permission to read files from that one site. Granting it also lets Yarnchive open files behind your sign-in there.
+- **Files on your computer:** turn on "Allow access to file URLs" for Yarnchive in `chrome://extensions`, or use Open file.
+
+To build and install it:
+
+```bash
+npm run build:extension     # → build/extension/ and build/yarnchive-extension.zip
+```
+
+Then, in Chrome:
+
+1. Open `chrome://extensions`.
+2. Turn on **Developer mode**.
+3. Choose **Load unpacked** and select `build/extension`.
+
+To publish it, upload the zip in the Chrome Web Store developer dashboard. The store listing needs:
+- **Privacy:** no data is collected or sent; documents stay in the browser's own storage.
+- **Permissions:** `contextMenus` and `activeTab`, plus optional per-site access only when you open a file from that site.
+
 ## Quick start
 
 ```bash
