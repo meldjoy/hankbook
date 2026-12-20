@@ -520,10 +520,13 @@ function welcome() {
     </section>
     <p class="drop" id="drop">Or drop a PDF, page photos or a .yarnchive.json file anywhere on this page.</p>
   </main>
-  ${busyLayer()}${chrome()}`;
+  ${footer()}${busyLayer()}${chrome()}`;
 }
 
 const busyLayer = () => (S.busy ? `<div class="busy" role="status" aria-live="polite"><div class="spinner"></div><p id="busy-msg">${esc(S.busy)}</p></div>` : '');
+// Shown at the bottom of every screen
+const footer = () => `<footer class="site-foot">A free-for-personal-use offering of meldjoy, <a href="https://www.meldjoy.co" target="_blank" rel="noopener">https://www.meldjoy.co</a></footer>`;
+
 const chrome = () => `<div id="flash" role="status" aria-live="polite"></div>
   <dialog id="copy-dlg"><h2></h2><p class="muted">If the download didn't start, copy this and save it as a file.</p><textarea readonly></textarea><div class="row"><button class="btn" data-act="copy">Copy</button><button class="btn primary" data-act="close-dlg">Done</button></div></dialog>`;
 
@@ -595,7 +598,7 @@ function workspace() {
       <div class="panel" data-keep-scroll="side">${S.tab === 'label' ? labelPanel() : S.tab === 'preview' ? previewPanel() : sourcePanel()}</div>
     </aside>
   </main>
-  ${relationPicker()}${busyLayer()}${chrome()}`;
+  ${footer()}${relationPicker()}${busyLayer()}${chrome()}`;
 }
 
 function craftView() {
@@ -635,7 +638,7 @@ function craftView() {
         : ''
     }
   </main>
-  ${busyLayer()}${chrome()}`;
+  ${footer()}${busyLayer()}${chrome()}`;
 }
 
 const statusName = (s?: string) => (s === 'reviewed' ? 'Reviewed' : s === 'prelabelled' ? 'Needs review' : 'Not labelled');

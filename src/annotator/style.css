@@ -9,6 +9,7 @@
   --tint: #e8f1ef;
   --warn: #8a4b0c;
   --r: 10px;
+  --foot: 34px;
   font-family: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color: var(--ink);
   background: var(--paper);
@@ -82,7 +83,7 @@ h3 { font-size: 0.95rem; margin: 18px 0 8px; text-transform: uppercase; letter-s
   .lib-act { margin-top: 6px; }
 }
 
-.work { display: grid; grid-template-columns: 132px minmax(0, 1fr) 360px; height: calc(100vh - 57px); }
+.work { display: grid; grid-template-columns: 132px minmax(0, 1fr) 360px; height: calc(100vh - 57px - var(--foot)); }
 .pages { overflow: auto; border-right: 1px solid var(--rule); padding: 8px; display: flex; flex-direction: column; gap: 8px; background: var(--panel); }
 .thumb { border: 2px solid transparent; border-radius: 8px; padding: 4px; background: #fff; display: grid; gap: 4px; }
 .thumb.on { border-color: var(--teal); }
@@ -165,7 +166,7 @@ dialog textarea { width: 100%; height: 50vh; font: 0.8rem ui-monospace, monospac
 .appswitch .short, .top .btn .short { display: none; }
 
 /* Craft: the pattern as cards, the printed page alongside */
-.craft { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 36%); height: calc(100vh - 57px); }
+.craft { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 36%); height: calc(100vh - 57px - var(--foot)); }
 .craft.noorig { grid-template-columns: minmax(0, 1fr); }
 .craft-read { overflow: auto; padding: 22px 16px 70px; }
 .craft-yc { max-width: 720px; margin: 0 auto; }
@@ -217,3 +218,8 @@ dialog textarea { width: 100%; height: 50vh; font: 0.8rem ui-monospace, monospac
 .tour-row [hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .tour-hole, .tour-tip { transition: none; } }
 @media (max-width: 900px) { .top .help { min-width: 36px; min-height: 36px; } }
+
+/* Footer on every screen */
+.site-foot { height: var(--foot); display: flex; align-items: center; justify-content: center; padding: 0 14px; border-top: 1px solid var(--rule); background: #fff; color: var(--soft); font-size: 0.85rem; text-align: center; }
+.site-foot a { color: var(--teal); margin-left: 0.3em; }
+@media (max-width: 900px) { .site-foot { height: auto; min-height: var(--foot); padding: 8px 14px; flex-wrap: wrap; } }
