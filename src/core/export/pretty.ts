@@ -26,7 +26,7 @@ function block(b: PrettyBlock, start: number): string {
   return `<div class="yc-rep"${b.passes ? ` data-passes="${b.passes}"` : ''}><div class="yc-rep-h"><span class="yc-rep-t"><span aria-hidden="true">↻</span> ${esc(b.heading)}</span>${counter}</div>${list}</div>`;
 }
 
-function card(r: PrettyRow): string {
+export function prettyCard(r: PrettyRow): string {
   let n = 1;
   const body = r.blocks
     .map((b) => {
@@ -81,7 +81,7 @@ export function prettyCards(p: PrettyPattern): string {
       const items: string[] = [];
       for (let i = 0; i <= s.rows.length; i++) {
         for (const x of s.figures.filter((f) => f.before === i)) items.push(figure(x.fig));
-        if (i < s.rows.length) items.push(card(s.rows[i]));
+        if (i < s.rows.length) items.push(prettyCard(s.rows[i]));
       }
       return `<section class="yc-sec">${s.title ? `<h3 class="yc-sec-h">${esc(s.title)}</h3>` : ''}${items.join('\n')}</section>`;
     })

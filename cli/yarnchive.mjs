@@ -1196,7 +1196,7 @@ function block(b, start) {
   const counter = b.passes ? `<span class="yc-passes" role="group" aria-label="Passes done">${Array.from({ length: b.passes }, (_, i) => `<button type="button" class="yc-pass" aria-pressed="false" aria-label="Pass ${i + 1} of ${b.passes}">${i + 1}</button>`).join("")}</span>` : `<span class="yc-passes"><button type="button" class="yc-tally" aria-label="Count one more pass">+1</button><output class="yc-n">0</output> done</span>`;
   return `<div class="yc-rep"${b.passes ? ` data-passes="${b.passes}"` : ""}><div class="yc-rep-h"><span class="yc-rep-t"><span aria-hidden="true">\u21BB</span> ${esc2(b.heading)}</span>${counter}</div>${list2}</div>`;
 }
-function card(r) {
+function prettyCard(r) {
   let n = 1;
   const body = r.blocks.map((b) => {
     const h = block(b, n);
@@ -1239,7 +1239,7 @@ function prettyCards(p) {
     const items = [];
     for (let i = 0; i <= s.rows.length; i++) {
       for (const x of s.figures.filter((f) => f.before === i)) items.push(figure(x.fig));
-      if (i < s.rows.length) items.push(card(s.rows[i]));
+      if (i < s.rows.length) items.push(prettyCard(s.rows[i]));
     }
     return `<section class="yc-sec">${s.title ? `<h3 class="yc-sec-h">${esc2(s.title)}</h3>` : ""}${items.join("\n")}</section>`;
   }).join("\n");

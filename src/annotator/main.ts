@@ -6,8 +6,9 @@ import './style.css';
 import { strToU8 } from 'fflate';
 
 import { toAlto, toCoco, toText } from '../core/export';
-import { PRETTY_CSS, prettyCards, prettyIntro, prettyOf, prettyPhotos, prettyTools, toPrettyHtml, toPrettyMarkdown, wirePretty } from '../core/export/pretty';
+import { PRETTY_CSS, prettyCard, prettyCards, prettyIntro, prettyOf, prettyPhotos, prettyTools, toPrettyHtml, toPrettyMarkdown, wirePretty } from '../core/export/pretty';
 import { newId, prelabel } from '../core/prelabel';
+import { glossaryFor, prettyRow } from '../core/pretty';
 import { LABELS, REGION_KINDS, RELATIONS, entityBox, entityText, isRegionKind, labelColor, unionBox, type Box, type Entity, type Label, type Page, type Provenance, type RegionKind, type RelationType, type YDoc } from '../core/schema';
 import { datasetZip } from './bundle';
 import { deleteDoc, listDocs, loadDoc, saveDoc } from './db';
@@ -280,7 +281,7 @@ function readyForCraft() {
   render();
 }
 
-function setApp(m: AppMode) {
+function setApp(m: AppMode, quiet = false) {
   if (S.app === m) return;
   S.app = m;
   try {
@@ -289,6 +290,7 @@ function setApp(m: AppMode) {
     /* ignore */
   }
   history.replaceState(null, '', `${location.pathname}${location.search}#${m}`);
+  if (quiet) return;
   if (m === 'craft') readyForCraft();
   else render();
   if (!S.doc) fillLibrary();
@@ -430,6 +432,8 @@ function render() {
   if (S.doc && S.app === 'improve') drawPage();
   const pv = document.getElementById('yc-preview');
   if (pv) wirePretty(pv);
+  const demo = document.getElementById('yc-demo');
+  if (demo) wirePretty(demo);
   const cv = document.getElementById('yc-craft');
   if (cv) wirePretty(cv, `yarnchive:ticks:${S.doc!.id}`);
 }
@@ -440,39 +444,66 @@ document.head.insertAdjacentHTML('beforeend', `<style>${PRETTY_CSS}</style>`);
 const header = () => `
   <header class="top">
     <button class="brand" data-act="home" aria-label="Yarnchive home"><img class="mark" src="icon.svg" alt="" width="30" height="30"> Yarnchive</button>
-    <div class="appswitch" role="radiogroup" aria-label="Mode">
+    ${S.doc ? `<div class="appswitch" role="radiogroup" aria-label="Mode">
       <button role="radio" aria-checked="${S.app === 'craft'}" data-act="app" data-m="craft" title="Follow a pattern row by row">Craft</button>
       <button role="radio" aria-checked="${S.app === 'improve'}" data-act="app" data-m="improve" title="Label pages and export training data"><span class="long">Improve Yarnchive</span><span class="short">Improve</span></button>
-    </div>
-    ${S.doc ? `<span class="doc-title" title="${esc(S.doc.provenance.title ?? '')}">${esc(S.doc.provenance.title || S.doc.file.name)}</span>` : `<span class="doc-title">${S.app === 'craft' ? 'Follow old patterns row by row' : 'Pattern pages into training data'}</span>`}
+    </div>` : ''}
+    ${S.doc ? `<span class="doc-title" title="${esc(S.doc.provenance.title ?? '')}">${esc(S.doc.provenance.title || S.doc.file.name)}</span>` : '<span class="doc-title"></span>'}
     <label class="btn primary"><span class="long">Open file</span><span class="short">Open</span><input type="file" accept="application/pdf,image/*,.json" multiple data-act="open" hidden></label>
   </header>`;
 
+// The start screen: what Yarnchive does, shown with a real row card, then the two ways in.
+const DEMO = 'K 2, p 2, * k 1, thread over, k 2 tog; repeat from * 3 times more, k 2 (24 sts).';
 function welcome() {
+  const demo = prettyRow({ label: 'Row 3', side: 'RS', text: DEMO }, glossaryFor([], 'knit'), 'Row 3');
+  const sample = (i: number, m: AppMode, label: string) => (SAMPLES[i] ? `<button class="link" data-act="sample" data-i="${i}" data-m="${m}">${label}</button>` : '');
   return `${header()}
-  <main class="welcome">
-    <section class="intro">
-      ${
-        S.app === 'craft'
-          ? `<h1>Follow any pattern, one small step at a time</h1>
-      <p>Open a knitting or crochet pattern, a PDF or photos of the pages, and Yarnchive lays it out row by row: small steps to tick off, repeats counted for you, and every abbreviation a tap away.</p>
-      <p class="muted">Your ticks stay in this browser. Text recognition runs here too, with no uploads.</p>`
-          : `<h1>Read old patterns, teach new readers</h1>
-      <p>Yarnchive turns printed knitting and crochet patterns (leaflets, books, magazine pages and scans) into labelled training data. Open a PDF or page photos, check the labels it suggests, and export a dataset you can publish on Hugging Face.</p>
-      <p class="muted">Everything stays in this browser until you export it. Text recognition runs here too, with no uploads.</p>`
-      }
-    </section>
-    <section>
-      <h2>Try a public-domain sample</h2>
-      <div class="cards">
-        ${SAMPLES.map((s, i) => `<button class="card" data-act="sample" data-i="${i}"><strong>${esc(s.label)}</strong><span>${esc(s.provenance.title ?? '')}${s.provenance.date ? ` · ${s.provenance.date}` : ''}</span><span class="muted">${s.kind === 'pdf' ? 'PDF with a text layer' : 'Scans, read with OCR'}</span></button>`).join('')}
+  <main class="start">
+    <section class="start-hero">
+      <div class="start-copy">
+        <h1>Any old pattern, one small step at a time</h1>
+        <p>Open a knitting or crochet pattern (a leaflet PDF, a page from a book, a photo of a yellowed scan) and Yarnchive lays it out row by row. Repeats are counted for you, and every abbreviation is a tap away.</p>
+        <p class="start-note">Free and open source. Everything stays in this browser, and text recognition runs here too.</p>
+      </div>
+      <div class="start-demo yc" id="yc-demo" aria-label="Example row">
+        <p class="start-demo-k">Written the old way: <q>${esc(DEMO)}</q></p>
+        ${prettyCard(demo)}
       </div>
     </section>
-    <section>
-      <h2>Your documents</h2>
+
+    <section class="start-modes" aria-label="Choose what to do">
+      <article class="mode mode-craft">
+        <h2>Craft</h2>
+        <p class="mode-lead">Follow a pattern</p>
+        <p>Each row becomes a card with small steps to tick off, the stitch count to check, and the pattern's photos and charts where they belong. Your place is saved as you go.</p>
+        <div class="mode-act">
+          <label class="btn primary">Open a pattern<input type="file" accept="application/pdf,image/*,.json" multiple data-act="open" data-m="craft" hidden></label>
+          ${sample(2, 'craft', 'Try the ripple afghan')}
+        </div>
+      </article>
+      <article class="mode mode-improve">
+        <h2>Improve Yarnchive</h2>
+        <p class="mode-lead">Teach it to read old patterns</p>
+        <p>Check the labels Yarnchive suggests on each page, fix what it got wrong, and export open training data, so the next pattern reads better for every maker.</p>
+        <div class="mode-act">
+          <label class="btn">Open pages to label<input type="file" accept="application/pdf,image/*,.json" multiple data-act="open" data-m="improve" hidden></label>
+          ${sample(0, 'improve', 'Try a scan from 1918')}
+        </div>
+      </article>
+    </section>
+
+    <section class="start-lib">
+      <h2>Pick up where you left off</h2>
       <div id="library" class="library"><p class="muted">Loading…</p></div>
     </section>
-    <section class="drop" id="drop">Drop a PDF, page images or a .yarnchive.json file here</section>
+
+    <section class="start-samples">
+      <h2>Public-domain patterns to try</h2>
+      <div class="cards">
+        ${SAMPLES.map((x, i) => `<button class="card" data-act="sample" data-i="${i}" data-m="craft"><strong>${esc(x.provenance.title ?? x.label)}</strong><span>${esc([x.provenance.creator, x.provenance.date].filter(Boolean).join(' · '))}</span><span class="muted">${x.kind === 'pdf' ? 'PDF' : 'Scanned pages, read here'}</span></button>`).join('')}
+      </div>
+    </section>
+    <p class="drop" id="drop">Or drop a PDF, page photos or a .yarnchive.json file anywhere on this page.</p>
   </main>
   ${busyLayer()}${chrome()}`;
 }
@@ -485,9 +516,28 @@ async function fillLibrary() {
   const el = document.getElementById('library');
   if (!el) return;
   const docs = await listDocs();
+  // Craft progress: the share of steps ticked, from the ticks saved for that document
+  const ticked = (id: string) => {
+    try {
+      const v = JSON.parse(localStorage.getItem(`yarnchive:ticks:${id}`) ?? 'null');
+      const s = String(v?.s ?? '');
+      return s.length ? Math.round((s.split('1').length - 1) / s.length * 100) : null;
+    } catch {
+      return null;
+    }
+  };
   el.innerHTML = docs.length
-    ? docs.map((d) => `<div class="lib-item"><button class="link" data-act="lib-open" data-id="${esc(d.id)}">${esc(d.title)}</button><span class="muted">${d.reviewed} of ${d.pages} pages reviewed</span><button class="icon" data-act="lib-del" data-id="${esc(d.id)}" aria-label="Remove ${esc(d.title)} from this browser">✕</button></div>`).join('')
-    : '<p class="muted">Nothing yet. Open a file or a sample to start.</p>';
+    ? docs
+        .map((d) => {
+          const pc = ticked(d.id);
+          return `<div class="lib-item">
+          <span class="lib-title">${esc(d.title)}</span>
+          <span class="lib-meta">${pc === null ? '<span class="muted">Not started</span>' : `<span class="bar" aria-hidden="true"><i style="width:${pc}%"></i></span><span>${pc}% ticked</span>`}<span class="muted">· ${d.reviewed} of ${d.pages} pages reviewed</span></span>
+          <span class="lib-act"><button class="btn primary" data-act="lib-open" data-m="craft" data-id="${esc(d.id)}">Follow</button><button class="btn" data-act="lib-open" data-m="improve" data-id="${esc(d.id)}">Label</button><button class="icon" data-act="lib-del" data-id="${esc(d.id)}" aria-label="Remove ${esc(d.title)} from this browser">✕</button></span>
+        </div>`;
+        })
+        .join('')
+    : '<p class="muted">Nothing yet. Open a pattern or try one of the samples below.</p>';
 }
 
 function workspace() {
@@ -859,9 +909,11 @@ app.addEventListener('click', (ev) => {
       fillLibrary();
       break;
     case 'sample':
+      if (t.dataset.m) setApp(t.dataset.m as AppMode, true);
       openSample(Number(t.dataset.i));
       break;
     case 'lib-open':
+      if (t.dataset.m) setApp(t.dataset.m as AppMode, true);
       loadDoc(t.dataset.id!).then((d) => {
         if (!d) return;
         openDoc(d);
@@ -995,7 +1047,10 @@ app.addEventListener('click', (ev) => {
 
 app.addEventListener('change', (ev) => {
   const t = ev.target as HTMLInputElement;
-  if (t.dataset.act === 'open' && t.files) openFiles(t.files);
+  if (t.dataset.act === 'open' && t.files) {
+    if (t.dataset.m) setApp(t.dataset.m as AppMode, true);
+    openFiles(t.files);
+  }
   const k = t.dataset.prov as keyof Provenance | undefined;
   if (k && S.doc) {
     (S.doc.provenance as Record<string, unknown>)[k] = t.value || undefined;
