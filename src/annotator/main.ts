@@ -6,7 +6,7 @@ import './style.css';
 import { strToU8 } from 'fflate';
 
 import { toAlto, toCoco, toText } from '../core/export';
-import { parseLabeled } from '../core/labeled';
+import { PRETTY_CSS, prettyCards, prettyIntro, prettyOf, prettyTools, toPrettyHtml, toPrettyMarkdown, wirePretty } from '../core/export/pretty';
 import { newId, prelabel } from '../core/prelabel';
 import { LABELS, REGION_KINDS, RELATIONS, entityBox, entityText, isRegionKind, labelColor, unionBox, type Box, type Entity, type Label, type Page, type Provenance, type RegionKind, type RelationType, type YDoc } from '../core/schema';
 import { datasetZip } from './bundle';
@@ -357,6 +357,8 @@ async function exportAs(kind: string) {
   } else if (kind === 'json') download(`${d.id}.yarnchive.json`, JSON.stringify(d), 'application/json');
   else if (kind === 'alto') download(`${d.id}-p${page()!.n}.alto.xml`, toAlto(d, page()!), 'application/xml');
   else if (kind === 'text') download(`${d.id}.txt`, toText(d), 'text/plain');
+  else if (kind === 'pretty-html') download(`${d.id}.pattern.html`, toPrettyHtml(d), 'text/html');
+  else if (kind === 'pretty-md') download(`${d.id}.pattern.md`, toPrettyMarkdown(d), 'text/markdown');
   else if (kind === 'coco') download(`${d.id}.coco.json`, JSON.stringify(toCoco([d]), null, 1), 'application/json');
 }
 
@@ -383,7 +385,12 @@ function render() {
     }
   }
   if (S.doc) drawPage();
+  const pv = document.getElementById('yc-preview');
+  if (pv) wirePretty(pv);
 }
+
+// The pretty-pattern styles are shared with the exported page
+document.head.insertAdjacentHTML('beforeend', `<style>${PRETTY_CSS}</style>`);
 
 const header = () => `
   <header class="top">
@@ -519,35 +526,18 @@ function labelPanel() {
 }
 
 function previewPanel() {
-  const r = parseLabeled(S.doc!);
-  const seg = (row: (typeof r.rows)[number]) =>
-    row.segments
-      .map((s) =>
-        s.kind === 'repeat'
-          ? `<div class="rep"><span>${s.passes ? `repeat · ${s.passes} times in all` : `repeat ${esc(s.until ?? '')}`}</span>${s.chunks.map((c) => `<span class="chunk">${esc(c.text)}</span>`).join('')}</div>`
-          : s.chunks.map((c) => `<span class="chunk">${esc(c.text)}</span>`).join(''),
-      )
-      .join('');
-  let i = 0;
+  const p = prettyOf(S.doc!);
+  const cards = prettyCards(p);
   return `
-    <p class="muted small">What a maker's app would show from these labels. Long rows are split into chunks to tick off, with repeats grouped.</p>
-    <h2 class="pv-title">${esc(r.title)}</h2>
-    ${r.designer ? `<p class="muted">${esc(r.designer)}</p>` : ''}
-    ${r.sizes.length ? `<h3>Sizes</h3>${r.sizes.map((x) => `<p>${esc(x)}</p>`).join('')}` : ''}
-    ${r.materials.length ? `<h3>Materials</h3><ul>${r.materials.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-    ${r.gauge.length ? `<h3>Gauge</h3>${r.gauge.map((x) => `<p>${esc(x)}</p>`).join('')}` : ''}
-    ${r.abbreviations.length ? `<h3>Abbreviations</h3><p class="small">${r.abbreviations.map((a) => `<b>${esc(a.abbr)}</b> ${esc(a.meaning)}`).join(' · ')}</p>` : ''}
-    ${r.sections
-      .map(
-        (s) => `<h3>${esc(s.title || 'Instructions')}</h3>${s.steps
-          .map((st) => {
-            const row = r.rows[i++];
-            return `<div class="pv-step">${st.label ? `<b>${esc(st.label)}</b>` : ''}<div class="chunks">${row ? seg(row) : esc(st.text)}</div></div>`;
-          })
-          .join('')}`,
-      )
-      .join('')}
-    ${!r.sections.length ? '<p class="muted">No steps labelled yet. Label rows and rounds as “step”.</p>' : ''}`;
+    <p class="muted small">What a maker would follow from these labels: one card per row, broken into small steps to tick off, with repeats counted for you.</p>
+    <div class="row"><button class="btn" data-act="export" data-k="pretty-html">Export pretty pattern (.html)</button><button class="btn" data-act="export" data-k="pretty-md">Markdown</button></div>
+    <div class="yc pv" id="yc-preview">
+      <h2 class="pv-title">${esc(p.title)}</h2>
+      ${p.designer ? `<p class="muted">${esc(p.designer)}</p>` : ''}
+      ${cards ? prettyTools() : ''}
+      ${prettyIntro(p, false)}
+      ${cards || '<p class="muted">No steps labelled yet. Label rows and rounds as “step”.</p>'}
+    </div>`;
 }
 
 function sourcePanel() {
@@ -582,6 +572,8 @@ function sourcePanel() {
       <button class="btn primary" data-act="export" data-k="zip">Dataset for Hugging Face (.zip)</button>
       <button class="btn" data-act="export" data-k="json">This document (.yarnchive.json)</button>
       <button class="btn" data-act="export" data-k="alto">ALTO XML for this page</button>
+      <button class="btn" data-act="export" data-k="pretty-html">Pretty pattern to follow (.html)</button>
+      <button class="btn" data-act="export" data-k="pretty-md">Pretty pattern (.md)</button>
       <button class="btn" data-act="export" data-k="text">Transcription (.txt)</button>
       <button class="btn" data-act="export" data-k="coco">Layout boxes (COCO .json)</button>
     </div>
@@ -915,7 +907,7 @@ app.addEventListener('drop', (ev) => {
 
 window.addEventListener('keydown', (ev) => {
   const tgt = ev.target as HTMLElement;
-  if (!S.doc || /INPUT|TEXTAREA|SELECT/.test(tgt.tagName) || (document.getElementById('copy-dlg') as HTMLDialogElement | null)?.open) return;
+  if (!S.doc || /INPUT|TEXTAREA|SELECT/.test(tgt.tagName) || tgt.closest('.yc') || (document.getElementById('copy-dlg') as HTMLDialogElement | null)?.open) return;
   const k = ev.key.toLowerCase();
   if ((ev.ctrlKey || ev.metaKey) && k === 'z') return ev.preventDefault(), ev.shiftKey ? redo() : undo();
   if ((ev.ctrlKey || ev.metaKey) && k === 'y') return ev.preventDefault(), redo();

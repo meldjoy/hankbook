@@ -70,7 +70,7 @@ const times = (s: string | undefined): number | null => {
 };
 
 // "repeat from * 4 times more", "rep from * across", "rpt from * to last 4 sts", "repeat between *'s once"
-const REPEAT_TAIL = /[,;.]?\s*(?:and\s+)?(?:rep(?:eat)?|rpt)\s+(?:from|between)\s+(\*{1,2}|beg(?:inning)?)(?:['’]s)?\s*(?:(\d+|once|twice|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?:\s+times?)?(?:\s+more)?|((?:all\s+)?(?:across|around|to end|to last|until|to within|to corner|to next)[^.;,]*?)(?=\s+ending\b|[.;,]|$))?/i;
+const REPEAT_TAIL = /[,;.]?\s*(?:and\s+)?(?:rep(?:eat)?|rpt)\s+(?:from|between)\s+(\*{1,2}|†|‡|beg(?:inning)?)(?:['’]s)?\s*(?:(\d+|once|twice|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?:\s+times?)?(?:\s+more)?|((?:all\s+)?(?:across|around|to end|to last|until|to within|to corner|to next)[^.;,]*?)(?=\s+ending\b|[.;,]|$))?/i;
 
 // Tail segments: an opening aside "(seed st)" belongs to what came before
 function attach(segs: Segment[], more: Segment[]) {

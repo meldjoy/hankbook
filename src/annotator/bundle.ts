@@ -3,6 +3,7 @@
 import { strToU8, zipSync } from 'fflate';
 
 import { BIO, jsonl, toAlto, toCoco, toHf, toRelations, toRows, toText } from '../core/export';
+import { toPrettyHtml, toPrettyMarkdown } from '../core/export/pretty';
 import { LABELS, REGION_KINDS, RELATIONS, SCHEMA_VERSION, type YDoc } from '../core/schema';
 
 const fromDataUrl = (u: string): { bytes: Uint8Array; ext: string } | null => {
@@ -35,6 +36,8 @@ export function datasetZip(docs: YDoc[], opts: { onlyReviewed: boolean }): Uint8
   for (const d of docs) {
     for (const p of d.pages) files[`alto/${d.id}-p${p.n}.alto.xml`] = strToU8(toAlto(d, p, pathOf(d, p.n) ?? `${d.id}-p${p.n}`));
     files[`text/${d.id}.txt`] = strToU8(toText(d));
+    files[`pretty/${d.id}.pattern.html`] = strToU8(toPrettyHtml(d));
+    files[`pretty/${d.id}.pattern.md`] = strToU8(toPrettyMarkdown(d));
     // The source annotation, with images pointing at the files above instead of embedded
     const slim = { ...d, pages: d.pages.map((p) => ({ ...p, image: pathOf(d, p.n) ?? undefined })) };
     files[`docs/${d.id}.yarnchive.json`] = strToU8(JSON.stringify(slim));
@@ -84,6 +87,7 @@ to train readers that turn archival pattern leaflets, books and scans into follo
 | \`data/coco.json\` | Every labelled block and picture region as a COCO box |
 | \`alto/\` | ALTO v4 XML per page, with layout labels as \`TAGREFS\` and pictures as \`Illustration\` |
 | \`text/\` | Reading-order transcriptions with provenance |
+| \`pretty/\` | Each pattern as row cards to follow (HTML) and as Markdown |
 | \`docs/\` | The full Yarnchive annotation files (schema \`${SCHEMA_VERSION}\`) |
 | \`images/\` | Page images, as scanned or rendered; never cleaned or cropped |
 

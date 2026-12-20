@@ -124,7 +124,7 @@ const isCapsLine = (t: string) => {
 const endsSentence = (t: string) => /[.!?:;)\]]["”’]?$/.test(t);
 const startsLower = (t: string) => /^[a-z(]/.test(t);
 
-function rowMeta(text: string): Omit<Step, 'id' | 'techniques'> {
+export function rowMeta(text: string): Omit<Step, 'id' | 'techniques'> {
   let m = text.match(ROW_A);
   if (m) {
     const unit = m[1].toLowerCase();
@@ -160,7 +160,7 @@ function rowMeta(text: string): Omit<Step, 'id' | 'techniques'> {
 
 // Split run-in paragraphs ("... across row. 2nd ROW: P 1 ...") at row markers and
 // capitalised sub-labels ("TOP:", "FINISHING:").
-function splitRunIn(text: string): { label?: string; text: string }[] {
+export function splitRunIn(text: string): { label?: string; text: string }[] {
   const cuts: { at: number; label?: string; len: number }[] = [];
   for (const m of text.matchAll(ROW_MARK_INLINE)) if (m.index! > 0) cuts.push({ at: m.index!, len: 0 });
   for (const m of text.matchAll(CAPS_LABEL_INLINE)) {

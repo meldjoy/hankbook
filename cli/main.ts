@@ -2,12 +2,13 @@
 //   yarnchive extract pattern.pdf [--out pattern.yarnchive.json] [--title "…"] [--rights public-domain]
 //   yarnchive prelabel doc.yarnchive.json            (adds silver labels, keeps human ones)
 //   yarnchive parse doc.yarnchive.json               (what a maker would see, with row checklists)
-//   yarnchive export docs/*.yarnchive.json --format hf|rel|rows|coco|alto|text [--out dir] [--reviewed]
+//   yarnchive export docs/*.yarnchive.json --format hf|rel|rows|coco|alto|text|pretty|md [--out dir] [--reviewed]
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 import { jsonl, toAlto, toCoco, toHf, toRelations, toRows, toText } from '../src/core/export';
+import { toPrettyHtml, toPrettyMarkdown } from '../src/core/export/pretty';
 import { parseLabeled } from '../src/core/labeled';
 import { extractPdf } from '../src/core/pdf';
 import { prelabel } from '../src/core/prelabel';
@@ -85,6 +86,8 @@ async function main() {
     else if (format === 'coco') write(join(outDir, 'coco.json'), toCoco(docs, (d, p) => img(d, p.n)));
     else if (format === 'alto') for (const d of docs) for (const p of d.pages) write(join(outDir, `${d.id}-p${p.n}.alto.xml`), toAlto(d, p));
     else if (format === 'text') for (const d of docs) write(join(outDir, `${d.id}.txt`), toText(d));
+    else if (format === 'pretty') for (const d of docs) write(join(outDir, `${d.id}.pattern.html`), toPrettyHtml(d));
+    else if (format === 'md') for (const d of docs) write(join(outDir, `${d.id}.pattern.md`), toPrettyMarkdown(d));
     else throw new Error(`unknown format ${format}`);
     console.log(`${format} → ${outDir}`);
   } else {
