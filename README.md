@@ -106,6 +106,13 @@ The core is plain TypeScript with no DOM requirement beyond what pdf.js needs. E
 
 When a trained model is published, the app runs its ONNX version locally and uses `parseLabeled` in place of the rules.
 
+## Sharing corrections and feedback
+
+Both features are optional and send nothing until someone presses Send. Both need the small collection API in `server/` (see `server/README.md` and `.do/app.yaml`). The site is built with the API's address in the `YARNCHIVE_API_URL` repository variable.
+
+- **Share my corrections** (Improve Yarnchive → Source & export, Beta) sends only the corrected words, with at most two words either side and never more than 12 words per correction (`src/core/share.ts`). Only documents marked public domain, CC0 or CC BY can be shared, and the server checks this again. A person can also choose to add the whole document's words, positions and labels, without images.
+- **Send feedback** (bottom of every screen) posts a Feature request, Bug, Praise, Question or Other as a public GitHub Issue. Without the API, the form opens GitHub's own Issue page, filled in.
+
 ## Contributing
 
 See `CONTRIBUTING.md`. Please add only pages you have the right to share.
