@@ -498,7 +498,7 @@ function welcome() {
       </article>
       <article class="mode mode-improve">
         <h2>Improve Yarnchive</h2>
-        <p class="mode-lead">Teach it to read old patterns</p>
+        <p class="mode-lead">Teach it to read old patterns <span class="beta" title="This part is still being built and may change">Beta</span></p>
         <p>Check the labels Yarnchive suggests on each page, fix what it got wrong, and export open training data, so the next pattern reads better for every maker.</p>
         <div class="mode-act">
           <label class="btn">Open pages to label<input type="file" accept="application/pdf,image/*,.json" multiple data-act="open" data-m="improve" hidden></label>
