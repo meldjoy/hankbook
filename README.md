@@ -2,9 +2,9 @@
 
 **Read old patterns, teach new readers.** Yarnchive turns printed knitting and crochet patterns (leaflets, pattern books, magazine pages and archival scans) into labelled, openly licensed training data. It also includes the rule-based reader that turns a page into a followable, step-by-step pattern.
 
-It's a separate open-source utility. Apps such as Ewetelier call it from their pattern libraries (see [Using it from an app](#using-it-from-an-app)).
+It's a separate utility. Apps such as Ewetelier call it from their pattern libraries (see [Using it from an app](#using-it-from-an-app)).
 
-Licence: Apache-2.0. Every dependency is open source (see `THIRD_PARTY.md`).
+Licence: Copyright (c) 2026 meldjoy. All rights reserved; free for personal, non-commercial use (see `LICENSE`). Every dependency is open source (see `THIRD_PARTY.md`).
 
 ## What's here
 
