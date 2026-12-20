@@ -14,6 +14,7 @@ import { datasetZip } from './bundle';
 import { deleteDoc, listDocs, loadDoc, saveDoc } from './db';
 import { fileToDataUrl, loadImages, loadPdf, reOcrPage } from './load';
 import { SAMPLES } from './samples';
+import { endTour, startTour, tourActive, tourName, tourSeen, type TourName } from './tour';
 
 type Mode = 'select' | 'region' | 'pan';
 type Tab = 'label' | 'preview' | 'source';
@@ -432,10 +433,22 @@ function render() {
   if (S.doc && S.app === 'improve') drawPage();
   const pv = document.getElementById('yc-preview');
   if (pv) wirePretty(pv);
+  maybeTour();
   const demo = document.getElementById('yc-demo');
   if (demo) wirePretty(demo);
   const cv = document.getElementById('yc-craft');
   if (cv) wirePretty(cv, `yarnchive:ticks:${S.doc!.id}`);
+}
+
+// The walkthrough for whatever is on screen: once, the first time you see it
+const screenName = (): TourName => (!S.doc ? 'start' : S.app);
+function maybeTour() {
+  const name = screenName();
+  if (tourActive() && tourName() !== name) endTour();
+  if (tourActive() || tourSeen(name)) return;
+  setTimeout(() => {
+    if (!S.busy && !tourActive() && screenName() === name && !tourSeen(name)) startTour(name);
+  }, 700);
 }
 
 // The pretty-pattern styles are shared with the exported page
@@ -449,6 +462,7 @@ const header = () => `
       <button role="radio" aria-checked="${S.app === 'improve'}" data-act="app" data-m="improve" title="Label pages and export training data"><span class="long">Improve Yarnchive</span><span class="short">Improve</span></button>
     </div>` : ''}
     ${S.doc ? `<span class="doc-title" title="${esc(S.doc.provenance.title ?? '')}">${esc(S.doc.provenance.title || S.doc.file.name)}</span>` : '<span class="doc-title"></span>'}
+    <button class="icon help" data-act="tour" aria-label="Show me around" title="Show me around">?</button>
     <label class="btn primary"><span class="long">Open file</span><span class="short">Open</span><input type="file" accept="application/pdf,image/*,.json" multiple data-act="open" hidden></label>
   </header>`;
 
@@ -464,6 +478,7 @@ function welcome() {
         <h1>Any old pattern, one small step at a time</h1>
         <p>Open a knitting or crochet pattern (a leaflet PDF, a page from a book, a photo of a yellowed scan) and Yarnchive lays it out row by row. Repeats are counted for you, and every abbreviation is a tap away.</p>
         <p class="start-note">Free and open source. Everything stays in this browser, and text recognition runs here too.</p>
+        <button class="start-tour" data-act="tour">Take the 1-minute tour</button>
       </div>
       <div class="start-demo yc" id="yc-demo" aria-label="Example row">
         <p class="start-demo-k">Written the old way: <q>${esc(DEMO)}</q></p>
@@ -898,6 +913,9 @@ app.addEventListener('click', (ev) => {
   switch (a) {
     case 'app':
       setApp(t.dataset.m as AppMode);
+      break;
+    case 'tour':
+      startTour(screenName());
       break;
     case 'orig':
       S.showOrig = !S.showOrig;

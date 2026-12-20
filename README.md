@@ -23,7 +23,7 @@ The start screen shows a live example row and offers both ways in, with your doc
 - **Craft** (the default) is for makers. Open a pattern PDF or page photos and follow it row by row. Each row is a card with its side (RS/WS), the rows it covers and the stitch count it ends on. The row is split into small numbered steps to tick off. Repeats are counted groups ("Repeat 4 times in all") that log each pass for you. Abbreviations expand on tap, and vintage wording is brought up to date, with the printed text one tap away. Photos of the finished piece sit under the title, and charts, diagrams and tables appear between the rows where they were printed. The printed page can be shown alongside. Ticks are remembered in the browser. "Save to follow offline" writes the pattern as one HTML page.
 - **Improve Yarnchive** is the annotation workspace: label words and picture regions, link captions and steps, review page by page, and export datasets. Its Reader preview shows the same cards Craft does.
 
-A document nobody has labelled gets the rule-based labels when it opens in Craft. If a row reads wrong, fix the labels in Improve Yarnchive. Links can open a mode directly with `#craft` or `#improve`.
+A short walkthrough runs the first time you see the start screen, Craft and Improve Yarnchive. The ? button at the top shows it again. A document nobody has labelled gets the rule-based labels when it opens in Craft. If a row reads wrong, fix the labels in Improve Yarnchive. Links can open a mode directly with `#craft` or `#improve`.
 
 ## Chrome extension
 
