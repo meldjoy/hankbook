@@ -32,5 +32,16 @@ Text recognition (OCR) uses the Tesseract OCR engine through tesseract.js
 (version 5.1.1), with Tesseract's English model (tessdata "best_int").
 Tesseract, tesseract.js and the English model are licensed under the
 Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0),
-not under the terms above. They run inside the user's browser; pages are
-not sent anywhere for recognition.
+not under the terms above.
+
+Runs locally
+
+Once loaded, Yarnchive runs entirely in the user's web browser. Opening,
+reading, recognising (OCR), labelling and exporting patterns all happen on
+the user's device. Patterns, page images and annotations are not uploaded
+or sent to meldjoy or anyone else; they are kept only in the browser's own
+storage until the user exports or deletes them. Yarnchive contains no
+analytics or tracking. The app's files are served by its host (for the
+public site, GitHub Pages), and when a pattern is opened by web address
+(for example from the browser extension), that one file is downloaded from
+the address given and then read locally.
