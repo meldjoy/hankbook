@@ -514,6 +514,7 @@ function welcome() {
 
     <section class="start-samples">
       <h2>Public-domain patterns to try</h2>
+      <p class="wip-note"><b>Antique patterns are a work in progress.</b> Old wording, worn scans and unusual layouts don't always read right yet. If a row looks wrong, check it against the printed page, and fix it in Improve Yarnchive to help the next maker.</p>
       <div class="cards">
         ${SAMPLES.map((x, i) => `<button class="card" data-act="sample" data-i="${i}" data-m="craft"><strong>${esc(x.provenance.title ?? x.label)}</strong><span>${esc([x.provenance.creator, x.provenance.date].filter(Boolean).join(' · '))}</span><span class="muted">${x.kind === 'pdf' ? 'PDF' : 'Scanned pages, read here'}</span></button>`).join('')}
       </div>
