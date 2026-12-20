@@ -13,11 +13,11 @@
 | Hugging Face Transformers, Datasets, Accelerate, huggingface_hub | Training and publishing | Apache-2.0 |
 | seqeval | Entity scores | MIT |
 | LiLT (SCUT-DLVCLab/lilt-roberta-en-base) | Default base model | MIT |
-| Noto Emoji “Ball of Yarn” (U+1F9F6) by Google | App, favicon and extension icon | Apache-2.0 |
+| Noto Emoji “Ball of Yarn” (U+1F9F6) and “Open Book” (U+1F4D6) by Google | App, favicon and extension icon | Apache-2.0 |
 
 Sample and seed pages come from public-domain pattern books on Project Gutenberg (#26113, #62882, #62482 and others).
 They are in the public domain in the United States.
 
 ## Noto Emoji
 
-The Yarnchive icon is the “Ball of Yarn” emoji from Noto Emoji by Google (https://github.com/googlefonts/noto-emoji), used unchanged. The Noto Emoji images are licensed under the Apache License, Version 2.0, the same licence as Yarnchive (see `LICENSE`). They were drawn by Google's emoji designers.
+The Yarnchive icon combines two emoji from Noto Emoji by Google (https://github.com/googlefonts/noto-emoji): “Ball of Yarn” resting on “Open Book”. Both drawings are used unchanged; only their placement and size were arranged. The Noto Emoji images were drawn by Google's emoji designers and are licensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0), not under Yarnchive's own licence.
