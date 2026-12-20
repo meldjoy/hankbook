@@ -4,7 +4,7 @@
 //  - toPrettyMarkdown(): the same pattern as Markdown
 // Styles and the small tick-off script live here too, so every output matches.
 import { parseLabeled } from '../labeled';
-import { prettyPattern, stepCount, type PrettyBlock, type PrettyPattern, type PrettyRow, type Token } from '../pretty';
+import { prettyPattern, stepCount, type PrettyBlock, type PrettyFigure, type PrettyPattern, type PrettyRow, type Token } from '../pretty';
 import type { YDoc } from '../schema';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -48,10 +48,45 @@ ${body}
 </article>`;
 }
 
+// ------------------------------------------------------------------ pictures
+// Each picture is cut from its page image with CSS, so a page is embedded once
+// however many pictures come from it.
+const KIND_NAME: Record<string, string> = { PHOTO: 'Photo', ILLUSTRATION: 'Illustration', CHART: 'Chart', TABLE: 'Table' };
+const pageKey = (f: PrettyFigure) => `yc-pg-${f.page}`;
+
+function pageStyles(p: PrettyPattern): string {
+  const pages = new Map<string, string>();
+  for (const f of [...p.photos, ...p.sections.flatMap((s) => s.figures.map((x) => x.fig))]) if (f.image) pages.set(pageKey(f), f.image);
+  return pages.size ? `<style>${[...pages].map(([k, img]) => `.${k}{background-image:url("${img.replace(/["\\\n]/g, '')}")}`).join('')}</style>` : '';
+}
+
+function figure(f: PrettyFigure, hero = false): string {
+  if (!f.image) return '';
+  const [x0, y0, x1, y1] = f.box;
+  const w = Math.max(1, x1 - x0);
+  const h = Math.max(1, y1 - y0);
+  const pos = (a: number, span: number, full: number) => (full - span > 0.5 ? (a / (full - span)) * 100 : 0);
+  const style = `aspect-ratio:${w.toFixed(1)}/${h.toFixed(1)};background-size:${((f.pageW / w) * 100).toFixed(2)}% auto;background-position:${pos(x0, w, f.pageW).toFixed(2)}% ${pos(y0, h, f.pageH).toFixed(2)}%`;
+  const name = `${KIND_NAME[f.kind] ?? 'Picture'} from page ${f.page}`;
+  // A printed label like "Photo" or "Fig. 2" says nothing the line below doesn't
+  if (f.caption && /^(?:photo(?:graph)?|illustration|chart|diagram|table|fig(?:ure)?\.?\s*\d*)\.?$/i.test(f.caption.trim())) f = { ...f, caption: undefined };
+  return `<figure class="yc-fig ${f.kind.toLowerCase()}${hero ? ' hero' : ''}"><button type="button" class="yc-crop ${pageKey(f)}" style="${style}" aria-label="${esc(`${name}${f.caption ? `: ${f.caption}` : ''}. Tap to enlarge`)}"></button><figcaption>${f.caption ? `${esc(f.caption)} · ` : ''}<span>${esc(name)}</span></figcaption></figure>`;
+}
+
+export const prettyPhotos = (p: PrettyPattern) => (p.photos.some((f) => f.image) ? `<div class="yc-photos">${p.photos.map((f, i) => figure(f, i === 0)).join('')}</div>` : '');
+
 export function prettyCards(p: PrettyPattern): string {
-  return p.sections
-    .map((s) => `<section class="yc-sec">${s.title ? `<h3 class="yc-sec-h">${esc(s.title)}</h3>` : ''}${s.rows.map(card).join('\n')}</section>`)
+  const body = p.sections
+    .map((s) => {
+      const items: string[] = [];
+      for (let i = 0; i <= s.rows.length; i++) {
+        for (const x of s.figures.filter((f) => f.before === i)) items.push(figure(x.fig));
+        if (i < s.rows.length) items.push(card(s.rows[i]));
+      }
+      return `<section class="yc-sec">${s.title ? `<h3 class="yc-sec-h">${esc(s.title)}</h3>` : ''}${items.join('\n')}</section>`;
+    })
     .join('\n');
+  return p.sections.some((s) => s.rows.length) ? pageStyles(p) + body : '';
 }
 
 const list = (title: string, xs: string[], ul = false) => (xs.length ? `<div><h4>${title}</h4>${ul ? `<ul>${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : xs.map((x) => `<p>${esc(x)}</p>`).join('')}</div>` : '');
@@ -103,6 +138,18 @@ export const PRETTY_CSS = `
 .yc-ab:focus::after { content:attr(data-m); position:absolute; left:0; top:calc(100% + 6px); z-index:9; width:max-content; max-width:min(260px,70vw); white-space:normal; text-align:left; font-size:.85rem; font-weight:600; line-height:1.35; background:var(--yc-ink); color:#fff; padding:6px 10px; border-radius:8px; box-shadow:0 4px 14px rgb(0 0 0 / .2); text-decoration:none; }
 .yc.full .yc-ab::before { content:attr(data-m); }
 .yc.full .yc-ab { font-size:0; border-bottom:0; } .yc.full .yc-ab::before { font-size:1.04rem; color:var(--yc-teal); }
+.yc-photos { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; margin:4px 0 18px; }
+.yc-photos .yc-fig.hero { grid-column:1/-1; }
+.yc-fig { margin:0 0 12px; max-width:440px; }
+.yc-photos .yc-fig { max-width:none; margin:0; }
+.yc-fig.big { max-width:none; }
+.yc-crop { display:block; width:100%; padding:0; border:1.5px solid var(--yc-rule); border-radius:12px; background-color:#fff; background-repeat:no-repeat; cursor:zoom-in; box-shadow:0 1px 4px rgb(0 0 0 / .08); }
+.yc-photos .yc-fig.hero .yc-crop { width:min(100%, 300px); margin:0 auto; }
+.yc-photos .yc-fig.hero figcaption { text-align:center; }
+.yc-fig.big .yc-crop { cursor:zoom-out; }
+.yc-fig figcaption { font-size:.84rem; color:var(--yc-soft); margin-top:4px; line-height:1.35; }
+.yc-fig figcaption span { white-space:nowrap; }
+.yc-fig.chart .yc-crop, .yc-fig.table .yc-crop { border-color:#d9a43a; }
 .yc-printed { margin:4px 0 6px; font-size:.86rem; color:var(--yc-soft); }
 .yc-printed summary { cursor:pointer; padding:4px 0; }
 .yc-printed p { margin:4px 0; padding:8px 10px; background:#faf7f1; border-radius:8px; font-family:Georgia,'Times New Roman',serif; }
@@ -158,7 +205,9 @@ export function wirePretty(root: HTMLElement, store?: string) {
   });
   root.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
-    if (t.classList.contains('yc-pass')) {
+    if (t.classList.contains('yc-crop')) {
+      t.parentElement!.classList.toggle('big');
+    } else if (t.classList.contains('yc-pass')) {
       t.setAttribute('aria-pressed', t.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
       t.closest('.yc-rep')!.querySelectorAll<HTMLInputElement>('input').forEach((i) => (i.checked = false));
       refresh();
@@ -224,6 +273,7 @@ ${PRETTY_CSS}
 <main class="yc" id="yc">
 <h1>${esc(p.title)}</h1>
 ${p.designer || source ? `<p class="by">${esc(p.designer ?? source)}</p>` : ''}
+${prettyPhotos(p)}
 ${prettyTools()}
 ${prettyIntro(p)}
 ${prettyCards(p) || '<p>No steps labelled yet.</p>'}
@@ -258,9 +308,13 @@ export function toPrettyMarkdown(doc: YDoc): string {
     sec('Notes', p.notes);
   }
   if (p.glossary.length) out.push('', '## Abbreviations', '', ...p.glossary.map((g) => `- **${md(g.abbr)}**: ${md(g.meaning)}`));
+  // Markdown can't crop a page, so pictures are noted where they belong
+  const figNote = (f: PrettyFigure) => `> *${KIND_NAME[f.kind] ?? 'Picture'} on page ${f.page}${f.caption ? `: ${md(f.caption)}` : ''}*`;
+  if (p.photos.length) out.splice(p.designer ? 2 : 1, 0, '', ...p.photos.map(figNote));
   for (const s of p.sections) {
     out.push('', `## ${md(s.title || 'Instructions')}`);
-    for (const r of s.rows) {
+    s.rows.forEach((r, i) => {
+      for (const x of s.figures.filter((f) => f.before === i)) out.push('', figNote(x.fig));
       const meta = [r.side, r.rows ? `${r.rows} ${/rnd|round/i.test(r.label) ? 'rounds' : 'rows'}` : '', r.count ? `ends with ${r.count}` : ''].filter(Boolean);
       out.push('', `### ${md(r.label)}${meta.length ? ` · ${meta.join(' · ')}` : ''}`, '');
       let n = 1;
@@ -272,7 +326,8 @@ export function toPrettyMarkdown(doc: YDoc): string {
         }
       }
       out.push('', `> As printed: ${md(r.printed)}`);
-    }
+    });
+    for (const x of s.figures.filter((f) => f.before >= s.rows.length)) out.push('', figNote(x.fig));
   }
   out.push('', '---', '', `Source: ${md([pv.creator, pv.date, pv.source].filter(Boolean).join(', ') || doc.file.name)}${pv.sourceUrl ? ` <${pv.sourceUrl}>` : ''}  `, `Rights: ${md(pv.rights)}${pv.rightsNote ? ` (${md(pv.rightsNote)})` : ''}`, '');
   return out.join('\n');

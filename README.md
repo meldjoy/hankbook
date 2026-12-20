@@ -10,11 +10,20 @@ Licence: Apache-2.0. Every dependency is open source (see `THIRD_PARTY.md`).
 
 | Part | What it does |
 |---|---|
-| `src/core/` | TypeScript library: PDF text and word boxes (pdf.js), the pattern parser, row splitting into checkable chunks with counted repeats, rule-based prelabelling, and exporters (Hugging Face JSONL, relations, rows, COCO, ALTO v4, plain text). Runs in browsers, Node and React Native. |
-| `src/annotator/` | Web annotator. It reads PDFs and page images, recognises text offline with tesseract.js, and lets you label words and picture regions, link captions to pictures and steps to sections, review page by page, preview the result, and export a dataset zip. |
+| `src/core/` | TypeScript library: PDF text and word boxes (pdf.js), the pattern parser, row splitting into checkable chunks with counted repeats, rule-based prelabelling, and exporters (Hugging Face JSONL, relations, rows, COCO, ALTO v4, plain text, and the pretty pattern as HTML or Markdown). Runs in browsers, Node and React Native. |
+| `src/annotator/` | Web app with two modes, Craft and Improve Yarnchive (below). It reads PDFs and page images, recognises text offline with tesseract.js, and lets you label words and picture regions, link captions to pictures and steps to sections, review page by page, preview the result, and export a dataset zip. |
 | `cli/` | `yarnchive extract / prelabel / parse / export` for batch work. |
 | `python/` | `prepare.py` (300 dpi render, OpenCV deskew, Tesseract; keeps the untouched scan), `to_hf.py`, `train.py` (LiLT), `predict.py` (model labels go back for review), `export_onnx.py`. |
 | `data/seed/` | Silver-labelled seed documents from public-domain Project Gutenberg pattern books, not yet reviewed. |
+
+## Two modes
+
+Switch between them at the top of the app. Both use the same documents, so a fix made in one shows in the other.
+
+- **Craft** (the default) is for makers. Open a pattern PDF or page photos and follow it row by row. Each row is a card with its side (RS/WS), the rows it covers and the stitch count it ends on. The row is split into small numbered steps to tick off. Repeats are counted groups ("Repeat 4 times in all") that log each pass for you. Abbreviations expand on tap, and vintage wording is brought up to date, with the printed text one tap away. Photos of the finished piece sit under the title, and charts, diagrams and tables appear between the rows where they were printed. The printed page can be shown alongside. Ticks are remembered in the browser. "Save to follow offline" writes the pattern as one HTML page.
+- **Improve Yarnchive** is the annotation workspace: label words and picture regions, link captions and steps, review page by page, and export datasets. Its Reader preview shows the same cards Craft does.
+
+A document nobody has labelled gets the rule-based labels when it opens in Craft. If a row reads wrong, fix the labels in Improve Yarnchive. Links can open a mode directly with `#craft` or `#improve`.
 
 ## Chrome extension
 

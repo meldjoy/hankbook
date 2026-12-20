@@ -5,6 +5,7 @@
 //  - vintage wording brought up to date ("d c" → dc, "K 2 tog" → k2tog, "ch 1 to turn" → ch 1, turn)
 //  - every abbreviation known, so a reader can tap it for the meaning
 // Pure TypeScript, shared by the annotator, the CLI and the exporters.
+import type { LabeledFigure } from './labeled';
 import type { Abbrev, ParsedPattern, Step } from './parse';
 import { rowMeta, splitRunIn } from './parse';
 import { segmentRow } from './segment';
@@ -24,7 +25,9 @@ export type PrettyRow = {
   printed: string; // the text as printed, for checking
   reworded: boolean;
 };
-export type PrettySection = { title: string; rows: PrettyRow[] };
+export type PrettyFigure = Pick<LabeledFigure, 'kind' | 'page' | 'box' | 'pageW' | 'pageH' | 'image' | 'caption'>;
+// figures[i].before: the row index it comes before (rows.length = after the last row)
+export type PrettySection = { title: string; rows: PrettyRow[]; figures: { before: number; fig: PrettyFigure }[] };
 export type PrettyPattern = {
   title: string;
   designer?: string;
@@ -34,6 +37,7 @@ export type PrettyPattern = {
   gauge: string[];
   notes: string[];
   glossary: Abbrev[];
+  photos: PrettyFigure[]; // the finished piece, shown under the title
   sections: PrettySection[];
 };
 
@@ -275,15 +279,34 @@ function splitStep(st: Step): Step[] {
   });
 }
 
-export function prettyPattern(p: ParsedPattern): PrettyPattern {
+const figOf = (f: LabeledFigure): PrettyFigure => ({ kind: f.kind, page: f.page, box: f.box, pageW: f.pageW, pageH: f.pageH, image: f.image, caption: f.caption });
+
+export function prettyPattern(p: ParsedPattern & { figures?: LabeledFigure[] }): PrettyPattern {
   const glossary = glossaryFor(p.abbreviations, p.craftId);
+  const figs = p.figures ?? [];
+  // Photos of the finished piece lead; charts, diagrams and tables stay where they were printed
+  const atTop = (f: LabeledFigure) => f.section < 0 || (f.kind === 'PHOTO' && !f.linked);
   const sections = p.sections
-    .map((s) => {
+    .map((s, si) => {
       let n = 0;
-      const rows = s.steps.flatMap(splitStep).flatMap(splitPatternRows).filter((x) => x.text.trim() && x.text.replace(/[.:\s]+$/, '').toLowerCase() !== (x.label ?? '').toLowerCase()).map((st) => prettyRow(st, glossary, `Step ${++n}`));
-      return { title: s.title, rows };
+      // Remember which printed step each card came from, so pictures land between the right cards
+      const from: number[] = [];
+      const rows = s.steps
+        .flatMap((st, oi) => {
+          const parts = splitStep(st).flatMap(splitPatternRows).filter((x) => x.text.trim() && x.text.replace(/[.:\s]+$/, '').toLowerCase() !== (x.label ?? '').toLowerCase());
+          parts.forEach(() => from.push(oi));
+          return parts;
+        })
+        .map((st) => prettyRow(st, glossary, `Step ${++n}`));
+      const figures = figs
+        .filter((f) => f.section === si && !atTop(f))
+        .map((f) => {
+          const at = from.findIndex((oi) => oi >= f.after);
+          return { before: at < 0 ? rows.length : at, fig: figOf(f) };
+        });
+      return { title: s.title, rows, figures };
     })
-    .filter((s) => s.rows.length);
+    .filter((s) => s.rows.length || s.figures.length);
   // Only list the abbreviations this pattern actually uses
   const used = new Set(sections.flatMap((s) => s.rows.flatMap((r) => r.blocks.flatMap((b) => b.steps.flatMap((x) => x.tokens.filter((t) => t.meaning).map((t) => t.text.toLowerCase().replace(/\s+/g, ' ')))))));
   return {
@@ -294,6 +317,7 @@ export function prettyPattern(p: ParsedPattern): PrettyPattern {
     materials: p.materials,
     gauge: p.gauge,
     notes: p.notes,
+    photos: figs.filter(atTop).map(figOf),
     glossary: glossary.filter((g) => forms(g.abbr).some((f) => used.has(f.toLowerCase())) || p.abbreviations.some((a) => a.abbr === g.abbr)),
     sections,
   };

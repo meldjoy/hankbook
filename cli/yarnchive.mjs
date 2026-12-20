@@ -833,8 +833,15 @@ function ordered(doc) {
   const top = (e) => {
     const p = doc.pages.find((x) => x.n === e.page);
     if (!p) return 0;
-    if (e.region) return p.regions.find((r) => r.id === e.region)?.box[1] ?? 0;
     const order = new Map(p.words.map((w, i) => [w.id, i]));
+    if (e.region) {
+      const r = p.regions.find((x) => x.id === e.region);
+      if (!r) return 0;
+      const [x0, y0, x1] = r.box;
+      const below = p.words.findIndex((w) => w.box[1] >= y0 && w.box[0] < x1 && w.box[2] > x0);
+      const any = p.words.findIndex((w) => w.box[1] >= y0);
+      return (below >= 0 ? below : any >= 0 ? any : p.words.length) - 0.5;
+    }
     return Math.min(...(e.words ?? []).map((w) => order.get(w) ?? 1e9));
   };
   return [...doc.entities].sort((a, b) => a.page - b.page || top(a) - top(b));
@@ -860,12 +867,27 @@ function parseLabeled(doc) {
   const flush = () => {
     if (!stepLines.length) return;
     const p = parsePattern({ lines: stepLines.map((t) => ({ t })) }, { source: out.source });
-    const steps = p.sections.flatMap((s) => s.steps);
+    let steps = p.sections.flatMap((s) => s.steps);
+    if (!steps.length) steps = [{ id: `l${out.sections.length}-${stepLines.length}`, label: null, kind: "step", text: stepLines.join(" "), techniques: [] }];
     if (!section) out.sections.push(section = { title: "", steps: [] });
     section.steps.push(...steps);
     stepLines.length = 0;
   };
+  const figures = [];
+  const placeOf = /* @__PURE__ */ new Map();
+  const here = () => ({ section: out.sections.length - 1, after: section?.steps.length ?? 0 });
   for (const e of ordered(doc)) {
+    if (e.region) {
+      flush();
+      const pg = doc.pages.find((x) => x.n === e.page);
+      const r = pg?.regions.find((x) => x.id === e.region);
+      if (pg && r && e.label !== "DECORATION") {
+        const cap2 = doc.relations.find((x) => x.type === "caption_of" && x.tail === e.id);
+        const capE = cap2 && doc.entities.find((x) => x.id === cap2.head);
+        figures.push({ id: e.id, kind: e.label, page: pg.n, box: r.box, pageW: pg.width, pageH: pg.height, image: pg.image, caption: capE ? entityText(doc, capE).replace(/\s+/g, " ").trim() : void 0, ...here() });
+      }
+      continue;
+    }
     const t = entityText(doc, e).replace(/\s+/g, " ").trim();
     switch (e.label) {
       case "TITLE":
@@ -877,8 +899,11 @@ function parseLabeled(doc) {
       case "SECTION":
         flush();
         out.sections.push(section = { title: t.replace(/:$/, ""), steps: [] });
+        placeOf.set(e.id, here());
         break;
       case "STEP":
+        if (!stepLines.length) placeOf.set(`batch:${e.id}`, here());
+        placeOf.set(e.id, placeOf.get([...placeOf.keys()].filter((k) => k.startsWith("batch:")).pop()));
         stepLines.push(t);
         break;
       case "MATERIALS":
@@ -901,10 +926,15 @@ function parseLabeled(doc) {
     if (e.label !== "STEP") flush();
   }
   flush();
+  for (const f of figures) {
+    const to = doc.relations.find((r) => r.type === "illustrates" && r.head === f.id && placeOf.has(r.tail));
+    if (to) Object.assign(f, placeOf.get(to.tail), { linked: true });
+    if (f.section < 0 && to) f.section = 0;
+  }
   out.craftId = out.craftId ?? guessCraft(out.sections.flatMap((x) => x.steps.map((st) => st.text)).join(" "));
   if (!out.title) out.title = doc.provenance.title ?? doc.file.name;
   const rows = out.sections.flatMap((s) => s.steps).map((st) => ({ text: st.text, segments: segmentRow(st.text) }));
-  return { ...out, rows };
+  return { ...out, rows, figures };
 }
 function splitAbbrevs(t) {
   const parts = t.split(/\s+[–—=-]\s+|\s*:\s+/);
@@ -1120,13 +1150,25 @@ function splitStep(st) {
     return { ...st, id: `${st.id}.${i}`, ...meta, label, text: meta.text };
   });
 }
+var figOf = (f) => ({ kind: f.kind, page: f.page, box: f.box, pageW: f.pageW, pageH: f.pageH, image: f.image, caption: f.caption });
 function prettyPattern(p) {
   const glossary = glossaryFor(p.abbreviations, p.craftId);
-  const sections = p.sections.map((s) => {
+  const figs = p.figures ?? [];
+  const atTop = (f) => f.section < 0 || f.kind === "PHOTO" && !f.linked;
+  const sections = p.sections.map((s, si) => {
     let n = 0;
-    const rows = s.steps.flatMap(splitStep).flatMap(splitPatternRows).filter((x) => x.text.trim() && x.text.replace(/[.:\s]+$/, "").toLowerCase() !== (x.label ?? "").toLowerCase()).map((st) => prettyRow(st, glossary, `Step ${++n}`));
-    return { title: s.title, rows };
-  }).filter((s) => s.rows.length);
+    const from = [];
+    const rows = s.steps.flatMap((st, oi) => {
+      const parts = splitStep(st).flatMap(splitPatternRows).filter((x) => x.text.trim() && x.text.replace(/[.:\s]+$/, "").toLowerCase() !== (x.label ?? "").toLowerCase());
+      parts.forEach(() => from.push(oi));
+      return parts;
+    }).map((st) => prettyRow(st, glossary, `Step ${++n}`));
+    const figures = figs.filter((f) => f.section === si && !atTop(f)).map((f) => {
+      const at = from.findIndex((oi) => oi >= f.after);
+      return { before: at < 0 ? rows.length : at, fig: figOf(f) };
+    });
+    return { title: s.title, rows, figures };
+  }).filter((s) => s.rows.length || s.figures.length);
   const used = new Set(sections.flatMap((s) => s.rows.flatMap((r) => r.blocks.flatMap((b) => b.steps.flatMap((x) => x.tokens.filter((t) => t.meaning).map((t) => t.text.toLowerCase().replace(/\s+/g, " ")))))));
   return {
     title: p.title,
@@ -1136,6 +1178,7 @@ function prettyPattern(p) {
     materials: p.materials,
     gauge: p.gauge,
     notes: p.notes,
+    photos: figs.filter(atTop).map(figOf),
     glossary: glossary.filter((g) => forms(g.abbr).some((f) => used.has(f.toLowerCase())) || p.abbreviations.some((a) => a.abbr === g.abbr)),
     sections
   };
@@ -1172,8 +1215,35 @@ ${body}
 <details class="yc-printed"><summary>${r.reworded ? "As printed (wording updated above)" : "As printed"}</summary><p>${esc2(r.printed)}</p></details>
 </article>`;
 }
+var KIND_NAME = { PHOTO: "Photo", ILLUSTRATION: "Illustration", CHART: "Chart", TABLE: "Table" };
+var pageKey = (f) => `yc-pg-${f.page}`;
+function pageStyles(p) {
+  const pages = /* @__PURE__ */ new Map();
+  for (const f of [...p.photos, ...p.sections.flatMap((s) => s.figures.map((x) => x.fig))]) if (f.image) pages.set(pageKey(f), f.image);
+  return pages.size ? `<style>${[...pages].map(([k, img]) => `.${k}{background-image:url("${img.replace(/["\\\n]/g, "")}")}`).join("")}</style>` : "";
+}
+function figure(f, hero = false) {
+  if (!f.image) return "";
+  const [x0, y0, x1, y1] = f.box;
+  const w = Math.max(1, x1 - x0);
+  const h = Math.max(1, y1 - y0);
+  const pos = (a, span, full) => full - span > 0.5 ? a / (full - span) * 100 : 0;
+  const style = `aspect-ratio:${w.toFixed(1)}/${h.toFixed(1)};background-size:${(f.pageW / w * 100).toFixed(2)}% auto;background-position:${pos(x0, w, f.pageW).toFixed(2)}% ${pos(y0, h, f.pageH).toFixed(2)}%`;
+  const name = `${KIND_NAME[f.kind] ?? "Picture"} from page ${f.page}`;
+  if (f.caption && /^(?:photo(?:graph)?|illustration|chart|diagram|table|fig(?:ure)?\.?\s*\d*)\.?$/i.test(f.caption.trim())) f = { ...f, caption: void 0 };
+  return `<figure class="yc-fig ${f.kind.toLowerCase()}${hero ? " hero" : ""}"><button type="button" class="yc-crop ${pageKey(f)}" style="${style}" aria-label="${esc2(`${name}${f.caption ? `: ${f.caption}` : ""}. Tap to enlarge`)}"></button><figcaption>${f.caption ? `${esc2(f.caption)} \xB7 ` : ""}<span>${esc2(name)}</span></figcaption></figure>`;
+}
+var prettyPhotos = (p) => p.photos.some((f) => f.image) ? `<div class="yc-photos">${p.photos.map((f, i) => figure(f, i === 0)).join("")}</div>` : "";
 function prettyCards(p) {
-  return p.sections.map((s) => `<section class="yc-sec">${s.title ? `<h3 class="yc-sec-h">${esc2(s.title)}</h3>` : ""}${s.rows.map(card).join("\n")}</section>`).join("\n");
+  const body = p.sections.map((s) => {
+    const items = [];
+    for (let i = 0; i <= s.rows.length; i++) {
+      for (const x of s.figures.filter((f) => f.before === i)) items.push(figure(x.fig));
+      if (i < s.rows.length) items.push(card(s.rows[i]));
+    }
+    return `<section class="yc-sec">${s.title ? `<h3 class="yc-sec-h">${esc2(s.title)}</h3>` : ""}${items.join("\n")}</section>`;
+  }).join("\n");
+  return p.sections.some((s) => s.rows.length) ? pageStyles(p) + body : "";
 }
 var list = (title, xs, ul = false) => xs.length ? `<div><h4>${title}</h4>${ul ? `<ul>${xs.map((x) => `<li>${esc2(x)}</li>`).join("")}</ul>` : xs.map((x) => `<p>${esc2(x)}</p>`).join("")}</div>` : "";
 function prettyIntro(p, open = true) {
@@ -1222,6 +1292,18 @@ var PRETTY_CSS = `
 .yc-ab:focus::after { content:attr(data-m); position:absolute; left:0; top:calc(100% + 6px); z-index:9; width:max-content; max-width:min(260px,70vw); white-space:normal; text-align:left; font-size:.85rem; font-weight:600; line-height:1.35; background:var(--yc-ink); color:#fff; padding:6px 10px; border-radius:8px; box-shadow:0 4px 14px rgb(0 0 0 / .2); text-decoration:none; }
 .yc.full .yc-ab::before { content:attr(data-m); }
 .yc.full .yc-ab { font-size:0; border-bottom:0; } .yc.full .yc-ab::before { font-size:1.04rem; color:var(--yc-teal); }
+.yc-photos { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; margin:4px 0 18px; }
+.yc-photos .yc-fig.hero { grid-column:1/-1; }
+.yc-fig { margin:0 0 12px; max-width:440px; }
+.yc-photos .yc-fig { max-width:none; margin:0; }
+.yc-fig.big { max-width:none; }
+.yc-crop { display:block; width:100%; padding:0; border:1.5px solid var(--yc-rule); border-radius:12px; background-color:#fff; background-repeat:no-repeat; cursor:zoom-in; box-shadow:0 1px 4px rgb(0 0 0 / .08); }
+.yc-photos .yc-fig.hero .yc-crop { width:min(100%, 300px); margin:0 auto; }
+.yc-photos .yc-fig.hero figcaption { text-align:center; }
+.yc-fig.big .yc-crop { cursor:zoom-out; }
+.yc-fig figcaption { font-size:.84rem; color:var(--yc-soft); margin-top:4px; line-height:1.35; }
+.yc-fig figcaption span { white-space:nowrap; }
+.yc-fig.chart .yc-crop, .yc-fig.table .yc-crop { border-color:#d9a43a; }
 .yc-printed { margin:4px 0 6px; font-size:.86rem; color:var(--yc-soft); }
 .yc-printed summary { cursor:pointer; padding:4px 0; }
 .yc-printed p { margin:4px 0; padding:8px 10px; background:#faf7f1; border-radius:8px; font-family:Georgia,'Times New Roman',serif; }
@@ -1276,7 +1358,9 @@ function wirePretty(root, store) {
   });
   root.addEventListener("click", (e) => {
     const t = e.target;
-    if (t.classList.contains("yc-pass")) {
+    if (t.classList.contains("yc-crop")) {
+      t.parentElement.classList.toggle("big");
+    } else if (t.classList.contains("yc-pass")) {
       t.setAttribute("aria-pressed", t.getAttribute("aria-pressed") === "true" ? "false" : "true");
       t.closest(".yc-rep").querySelectorAll("input").forEach((i) => i.checked = false);
       refresh();
@@ -1339,6 +1423,7 @@ ${PRETTY_CSS}
 <main class="yc" id="yc">
 <h1>${esc2(p.title)}</h1>
 ${p.designer || source ? `<p class="by">${esc2(p.designer ?? source)}</p>` : ""}
+${prettyPhotos(p)}
 ${prettyTools()}
 ${prettyIntro(p)}
 ${prettyCards(p) || "<p>No steps labelled yet.</p>"}
@@ -1369,9 +1454,12 @@ function toPrettyMarkdown(doc) {
     sec("Notes", p.notes);
   }
   if (p.glossary.length) out.push("", "## Abbreviations", "", ...p.glossary.map((g) => `- **${md(g.abbr)}**: ${md(g.meaning)}`));
+  const figNote = (f) => `> *${KIND_NAME[f.kind] ?? "Picture"} on page ${f.page}${f.caption ? `: ${md(f.caption)}` : ""}*`;
+  if (p.photos.length) out.splice(p.designer ? 2 : 1, 0, "", ...p.photos.map(figNote));
   for (const s of p.sections) {
     out.push("", `## ${md(s.title || "Instructions")}`);
-    for (const r of s.rows) {
+    s.rows.forEach((r, i) => {
+      for (const x of s.figures.filter((f) => f.before === i)) out.push("", figNote(x.fig));
       const meta = [r.side, r.rows ? `${r.rows} ${/rnd|round/i.test(r.label) ? "rounds" : "rows"}` : "", r.count ? `ends with ${r.count}` : ""].filter(Boolean);
       out.push("", `### ${md(r.label)}${meta.length ? ` \xB7 ${meta.join(" \xB7 ")}` : ""}`, "");
       let n = 1;
@@ -1383,7 +1471,8 @@ function toPrettyMarkdown(doc) {
         }
       }
       out.push("", `> As printed: ${md(r.printed)}`);
-    }
+    });
+    for (const x of s.figures.filter((f) => f.before >= s.rows.length)) out.push("", figNote(x.fig));
   }
   out.push("", "---", "", `Source: ${md([pv.creator, pv.date, pv.source].filter(Boolean).join(", ") || doc.file.name)}${pv.sourceUrl ? ` <${pv.sourceUrl}>` : ""}  `, `Rights: ${md(pv.rights)}${pv.rightsNote ? ` (${md(pv.rightsNote)})` : ""}`, "");
   return out.join("\n");

@@ -6,7 +6,7 @@ import './style.css';
 import { strToU8 } from 'fflate';
 
 import { toAlto, toCoco, toText } from '../core/export';
-import { PRETTY_CSS, prettyCards, prettyIntro, prettyOf, prettyTools, toPrettyHtml, toPrettyMarkdown, wirePretty } from '../core/export/pretty';
+import { PRETTY_CSS, prettyCards, prettyIntro, prettyOf, prettyPhotos, prettyTools, toPrettyHtml, toPrettyMarkdown, wirePretty } from '../core/export/pretty';
 import { newId, prelabel } from '../core/prelabel';
 import { LABELS, REGION_KINDS, RELATIONS, entityBox, entityText, isRegionKind, labelColor, unionBox, type Box, type Entity, type Label, type Page, type Provenance, type RegionKind, type RelationType, type YDoc } from '../core/schema';
 import { datasetZip } from './bundle';
@@ -16,6 +16,19 @@ import { SAMPLES } from './samples';
 
 type Mode = 'select' | 'region' | 'pan';
 type Tab = 'label' | 'preview' | 'source';
+// Craft: follow a pattern row by row. Improve Yarnchive: label pages and export training data.
+type AppMode = 'craft' | 'improve';
+const startMode = (): AppMode => {
+  const h = location.hash.slice(1);
+  if (h === 'craft' || h === 'improve') return h;
+  try {
+    const v = localStorage.getItem('yarnchive:mode');
+    if (v === 'craft' || v === 'improve') return v;
+  } catch {
+    /* storage can be unavailable */
+  }
+  return 'craft';
+};
 
 const S = {
   doc: null as YDoc | null,
@@ -29,6 +42,8 @@ const S = {
   linkFrom: null as string | null,
   pendingLink: null as { head: string; tail: string } | null,
   tab: 'label' as Tab,
+  app: startMode(),
+  showOrig: window.innerWidth >= 900, // Craft: the printed page beside the cards
   busy: '',
   undo: [] as string[],
   redo: [] as string[],
@@ -213,7 +228,7 @@ function addRelation(type: RelationType) {
   render();
 }
 
-function prelabelPage(all = false) {
+function prelabelPage(all = false, quiet = false) {
   const doc = S.doc!;
   const { entities, relations } = prelabel(doc);
   const pages = all ? doc.pages.filter((p) => p.status !== 'reviewed' && !doc.entities.some((e) => e.page === p.n && e.origin === 'human')).map((p) => p.n) : [page()!.n];
@@ -226,7 +241,7 @@ function prelabelPage(all = false) {
     doc.relations = [...doc.relations.filter((r) => !old.has(r.head) && !old.has(r.tail)), ...relations.filter((r) => ids.has(r.head) && ids.has(r.tail))];
     for (const p of doc.pages) if (set.has(p.n)) p.status = 'prelabelled';
   });
-  flash(`Labelled ${pages.length === 1 ? 'this page' : `${pages.length} pages`} with the rules. Check each block, fix what's wrong, then mark the page reviewed.`);
+  if (!quiet) flash(`Labelled ${pages.length === 1 ? 'this page' : `${pages.length} pages`} with the rules. Check each block, fix what's wrong, then mark the page reviewed.`);
 }
 
 function toggleReviewed() {
@@ -254,6 +269,29 @@ async function busy<T>(msg: string, fn: (set: (m: string) => void) => Promise<T>
     S.busy = '';
     render();
   }
+}
+
+// Craft needs rows to show: a document nobody has labelled gets the rule-based labels first
+function readyForCraft() {
+  if (S.doc && !S.doc.entities.length) {
+    prelabelPage(true, true);
+    S.undo = [];
+  }
+  render();
+}
+
+function setApp(m: AppMode) {
+  if (S.app === m) return;
+  S.app = m;
+  try {
+    localStorage.setItem('yarnchive:mode', m);
+  } catch {
+    /* ignore */
+  }
+  history.replaceState(null, '', `${location.pathname}${location.search}#${m}`);
+  if (m === 'craft') readyForCraft();
+  else render();
+  if (!S.doc) fillLibrary();
 }
 
 function openDoc(d: YDoc) {
@@ -300,6 +338,11 @@ async function openFiles(files: FileList | File[]) {
   });
   if (d) {
     openDoc(d);
+    if (S.app === 'craft') {
+      readyForCraft();
+      flash('Opened. Tick off each step as you go. If a row looks wrong, fix it in Improve Yarnchive.');
+      return;
+    }
     S.tab = 'source';
     flash('Opened. Fill in where it came from and its rights, then label the pages.');
     render();
@@ -319,7 +362,7 @@ async function openSample(i: number) {
   });
   if (d) {
     openDoc(d);
-    prelabelPage(true);
+    prelabelPage(true, S.app === 'craft');
     S.undo = [];
   }
 }
@@ -376,7 +419,7 @@ function flash(msg: string) {
 // ------------------------------------------------------------------ rendering
 function render() {
   const scrollers = [...document.querySelectorAll('[data-keep-scroll]')].map((e) => [e.getAttribute('data-keep-scroll'), e.scrollTop, e.scrollLeft] as const);
-  app.innerHTML = S.doc ? workspace() : welcome();
+  app.innerHTML = S.doc ? (S.app === 'craft' ? craftView() : workspace()) : welcome();
   for (const [k, t, l] of scrollers) {
     const e = document.querySelector(`[data-keep-scroll="${k}"]`);
     if (e) {
@@ -384,9 +427,11 @@ function render() {
       e.scrollLeft = l;
     }
   }
-  if (S.doc) drawPage();
+  if (S.doc && S.app === 'improve') drawPage();
   const pv = document.getElementById('yc-preview');
   if (pv) wirePretty(pv);
+  const cv = document.getElementById('yc-craft');
+  if (cv) wirePretty(cv, `yarnchive:ticks:${S.doc!.id}`);
 }
 
 // The pretty-pattern styles are shared with the exported page
@@ -395,17 +440,27 @@ document.head.insertAdjacentHTML('beforeend', `<style>${PRETTY_CSS}</style>`);
 const header = () => `
   <header class="top">
     <button class="brand" data-act="home" aria-label="Yarnchive home"><img class="mark" src="icon.svg" alt="" width="30" height="30"> Yarnchive</button>
-    ${S.doc ? `<span class="doc-title" title="${esc(S.doc.provenance.title ?? '')}">${esc(S.doc.provenance.title || S.doc.file.name)}</span>` : '<span class="doc-title">Pattern pages into training data</span>'}
-    <label class="btn primary">Open file<input type="file" accept="application/pdf,image/*,.json" multiple data-act="open" hidden></label>
+    <div class="appswitch" role="radiogroup" aria-label="Mode">
+      <button role="radio" aria-checked="${S.app === 'craft'}" data-act="app" data-m="craft" title="Follow a pattern row by row">Craft</button>
+      <button role="radio" aria-checked="${S.app === 'improve'}" data-act="app" data-m="improve" title="Label pages and export training data"><span class="long">Improve Yarnchive</span><span class="short">Improve</span></button>
+    </div>
+    ${S.doc ? `<span class="doc-title" title="${esc(S.doc.provenance.title ?? '')}">${esc(S.doc.provenance.title || S.doc.file.name)}</span>` : `<span class="doc-title">${S.app === 'craft' ? 'Follow old patterns row by row' : 'Pattern pages into training data'}</span>`}
+    <label class="btn primary"><span class="long">Open file</span><span class="short">Open</span><input type="file" accept="application/pdf,image/*,.json" multiple data-act="open" hidden></label>
   </header>`;
 
 function welcome() {
   return `${header()}
   <main class="welcome">
     <section class="intro">
-      <h1>Read old patterns, teach new readers</h1>
+      ${
+        S.app === 'craft'
+          ? `<h1>Follow any pattern, one small step at a time</h1>
+      <p>Open a knitting or crochet pattern, a PDF or photos of the pages, and Yarnchive lays it out row by row: small steps to tick off, repeats counted for you, and every abbreviation a tap away.</p>
+      <p class="muted">Your ticks stay in this browser. Text recognition runs here too, with no uploads.</p>`
+          : `<h1>Read old patterns, teach new readers</h1>
       <p>Yarnchive turns printed knitting and crochet patterns (leaflets, books, magazine pages and scans) into labelled training data. Open a PDF or page photos, check the labels it suggests, and export a dataset you can publish on Hugging Face.</p>
-      <p class="muted">Everything stays in this browser until you export it. Text recognition runs here too, with no uploads.</p>
+      <p class="muted">Everything stays in this browser until you export it. Text recognition runs here too, with no uploads.</p>`
+      }
     </section>
     <section>
       <h2>Try a public-domain sample</h2>
@@ -478,6 +533,46 @@ function workspace() {
   ${relationPicker()}${busyLayer()}${chrome()}`;
 }
 
+function craftView() {
+  const d = S.doc!;
+  const p = prettyOf(d);
+  const pg = page()!;
+  const cards = prettyCards(p);
+  const empty = `<div class="craft-empty"><p>Yarnchive couldn't find the rows on these pages yet.</p><p class="muted">You can teach it: mark the rows in Improve Yarnchive, and they'll show up here.</p><button class="btn primary" data-act="app" data-m="improve">Open in Improve Yarnchive</button></div>`;
+  return `${header()}
+  <main class="craft ${S.showOrig ? '' : 'noorig'}">
+    <section class="craft-read" data-keep-scroll="craft">
+      <div class="yc craft-yc" id="yc-craft">
+        <h1 class="craft-title">${esc(p.title)}</h1>
+        ${p.designer ? `<p class="muted">${esc(p.designer)}</p>` : ''}
+        ${prettyPhotos(p)}
+        <div class="craft-bar">
+          ${cards ? prettyTools() : ''}
+          <span class="spacer"></span>
+          <button class="chip ${S.showOrig ? 'on' : ''}" aria-pressed="${S.showOrig}" data-act="orig">Printed page</button>
+          ${cards ? '<button class="chip" data-act="export" data-k="pretty-html">Save to follow offline</button>' : ''}
+        </div>
+        ${prettyIntro(p)}
+        ${cards || empty}
+        ${cards ? '<p class="craft-fix muted small">Something read wrong? <button class="link" data-act="app" data-m="improve">Fix it in Improve Yarnchive</button> and it helps the next maker too.</p>' : ''}
+      </div>
+    </section>
+    ${
+      S.showOrig
+        ? `<aside class="craft-orig" aria-label="Printed page">
+      <div class="pagebar">
+        <button class="icon" data-act="prev" aria-label="Previous page" ${S.pageIdx ? '' : 'disabled'}>‹</button>
+        <span>Printed page ${pg.n} of ${d.pages.length}</span>
+        <button class="icon" data-act="next" aria-label="Next page" ${S.pageIdx < d.pages.length - 1 ? '' : 'disabled'}>›</button>
+      </div>
+      <div class="craft-img" data-keep-scroll="orig">${pg.image ? `<img src="${pg.image}" alt="Page ${pg.n} as printed">` : '<p class="muted">No picture of this page.</p>'}</div>
+    </aside>`
+        : ''
+    }
+  </main>
+  ${busyLayer()}${chrome()}`;
+}
+
 const statusName = (s?: string) => (s === 'reviewed' ? 'Reviewed' : s === 'prelabelled' ? 'Needs review' : 'Not labelled');
 
 function labelPanel() {
@@ -534,6 +629,7 @@ function previewPanel() {
     <div class="yc pv" id="yc-preview">
       <h2 class="pv-title">${esc(p.title)}</h2>
       ${p.designer ? `<p class="muted">${esc(p.designer)}</p>` : ''}
+      ${prettyPhotos(p)}
       ${cards ? prettyTools() : ''}
       ${prettyIntro(p, false)}
       ${cards || '<p class="muted">No steps labelled yet. Label rows and rounds as “step”.</p>'}
@@ -750,6 +846,13 @@ app.addEventListener('click', (ev) => {
     render();
   };
   switch (a) {
+    case 'app':
+      setApp(t.dataset.m as AppMode);
+      break;
+    case 'orig':
+      S.showOrig = !S.showOrig;
+      render();
+      break;
     case 'home':
       S.doc = null;
       render();
@@ -759,7 +862,11 @@ app.addEventListener('click', (ev) => {
       openSample(Number(t.dataset.i));
       break;
     case 'lib-open':
-      loadDoc(t.dataset.id!).then((d) => d && openDoc(d));
+      loadDoc(t.dataset.id!).then((d) => {
+        if (!d) return;
+        openDoc(d);
+        if (S.app === 'craft') readyForCraft();
+      });
       break;
     case 'lib-del':
       if (confirm('Remove this document from this browser? Exported files are not affected.')) deleteDoc(t.dataset.id!).then(fillLibrary);
@@ -907,7 +1014,7 @@ app.addEventListener('drop', (ev) => {
 
 window.addEventListener('keydown', (ev) => {
   const tgt = ev.target as HTMLElement;
-  if (!S.doc || /INPUT|TEXTAREA|SELECT/.test(tgt.tagName) || tgt.closest('.yc') || (document.getElementById('copy-dlg') as HTMLDialogElement | null)?.open) return;
+  if (!S.doc || S.app === 'craft' || /INPUT|TEXTAREA|SELECT/.test(tgt.tagName) || tgt.closest('.yc') || (document.getElementById('copy-dlg') as HTMLDialogElement | null)?.open) return;
   const k = ev.key.toLowerCase();
   if ((ev.ctrlKey || ev.metaKey) && k === 'z') return ev.preventDefault(), ev.shiftKey ? redo() : undo();
   if ((ev.ctrlKey || ev.metaKey) && k === 'y') return ev.preventDefault(), redo();
@@ -943,6 +1050,10 @@ window.addEventListener('resize', () => {
 render();
 fillLibrary();
 openFromLink();
+window.addEventListener('hashchange', () => {
+  const h = location.hash.slice(1);
+  if (h === 'craft' || h === 'improve') setApp(h);
+});
 
 // ------------------------------------------------------------------ opened with ?src=…
 // The Chrome extension (and any link) can open a PDF or page image by address:
