@@ -81,6 +81,7 @@ node cli/yarnchive.mjs prelabel star-book-no-189.yarnchive.json
 - **Provenance travels with the data.** Title, creator, date, publisher, identifier, source, rights, rights note, language and transcription notes follow Dublin Core practice. They go into every export, including ALTO `OtherTag`s and the dataset card.
 - **ALTO v4 output.** Libraries and digitisation projects can load the results directly. Layout labels are `TAGREFS`, and pictures are `Illustration` elements.
 - **Honest labels.** Every label records where it came from (`prelabel`, `model` or `human`), and pages carry a review status. Undo, redo and a history log keep the work traceable.
+- **Every record keeps its licence.** Each exported record (page, relation and row lines, COCO images, ALTO pages, transcriptions and pattern files) repeats the source document's licence statement: `rights` (the code), `rights_note` and `license` (the statement in words). COCO images point to entries in `licenses`, and ALTO pages carry it as `dc:rights`.
 - **Rights check.** `to_hf.py` refuses to push pages whose rights are unknown or not open.
 - **Old pattern language.** The parser understands vintage conventions such as "repeat from * 3 times more" (4 in all), ordinal rows ("1st ROW", "9th and 10th rounds"), run-in rows, "d c" and "s c" spacing, and two-column leaflets.
 

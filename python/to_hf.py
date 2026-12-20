@@ -21,7 +21,8 @@ def build(paths, only_reviewed=False) -> Dataset:
     feats = Features({
         "id": Value("string"), "doc": Value("string"), "page": Value("int32"),
         "words": Sequence(Value("string")), "bboxes": Sequence(Sequence(Value("int32"), length=4)),
-        "ner_tags": Sequence(ClassLabel(names=BIO)), "reviewed": Value("bool"), "rights": Value("string"),
+        "ner_tags": Sequence(ClassLabel(names=BIO)), "reviewed": Value("bool"),
+        "rights": Value("string"), "rights_note": Value("string"), "license": Value("string"),
     })
     rows = [{k: r[k] for k in feats} for r in recs]
     return Dataset.from_list(rows, features=feats)

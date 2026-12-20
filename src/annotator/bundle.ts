@@ -2,7 +2,7 @@
 // COCO, ALTO, transcriptions, the source documents and a dataset card.
 import { strToU8, zipSync } from 'fflate';
 
-import { BIO, jsonl, toAlto, toCoco, toHf, toRelations, toRows, toText } from '../core/export';
+import { BIO, jsonl, licenseOf, toAlto, toCoco, toHf, toRelations, toRows, toText } from '../core/export';
 import { toPrettyHtml, toPrettyMarkdown } from '../core/export/pretty';
 import { LABELS, REGION_KINDS, RELATIONS, SCHEMA_VERSION, type YDoc } from '../core/schema';
 
@@ -93,7 +93,10 @@ to train readers that turn archival pattern leaflets, books and scans into follo
 
 ## Provenance
 
-${docs.map((d) => `- **${d.provenance.title ?? d.file.name}**${d.provenance.date ? ` (${d.provenance.date})` : ''}${d.provenance.creator ? `, ${d.provenance.creator}` : ''}. ${d.provenance.source ?? ''}${d.provenance.sourceUrl ? ` <${d.provenance.sourceUrl}>` : ''}. Rights: ${d.provenance.rights}${d.provenance.rightsNote ? ` — ${d.provenance.rightsNote}` : ''}.`).join('\n')}
+${docs.map((d) => `- **${d.provenance.title ?? d.file.name}**${d.provenance.date ? ` (${d.provenance.date})` : ''}${d.provenance.creator ? `, ${d.provenance.creator}` : ''}. ${d.provenance.source ?? ''}${d.provenance.sourceUrl ? ` <${d.provenance.sourceUrl}>` : ''}. Rights: ${licenseOf(d).license}.`).join('\n')}
+
+Every record in \`data/\` repeats its source document's licence statement in \`rights\` (a short code), \`rights_note\` and \`license\` (the statement in words).
+In \`data/coco.json\` each image points to an entry in \`licenses\`; ALTO files carry it as \`dc:rights\`.
 
 ## Label quality
 
