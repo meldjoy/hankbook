@@ -5,8 +5,34 @@
 //  - coco:  every entity and picture region as a box, for layout detectors (DETR, YOLO, …)
 //  - alto:  ALTO v4 XML per page, the standard libraries and archives use for OCR text
 //  - text:  a plain reading-order transcription with a provenance header
+// Every record carries the source document's licence statement (rights, rights_note, license).
 import { LABELS, REGION_KINDS, SCHEMA_VERSION, entityBox, entityText, isRegionKind, type Box, type Entity, type Page, type YDoc } from '../schema';
 import { segmentRow } from '../segment';
+
+// The licence statement of the original document, carried by every exported record so that
+// a record cut loose from its document still says what may be done with it.
+const RIGHTS_NAMES: Record<string, string> = {
+  'public-domain': 'Public domain',
+  cc0: 'CC0 1.0 Universal',
+  'cc-by': 'Creative Commons Attribution (CC BY)',
+  permission: 'Used with permission',
+  unknown: 'Rights not known',
+};
+const RIGHTS_URLS: Record<string, string> = {
+  'public-domain': 'https://creativecommons.org/publicdomain/mark/1.0/',
+  cc0: 'https://creativecommons.org/publicdomain/zero/1.0/',
+};
+export type LicenseFields = { rights: string; rights_note: string | null; license: string };
+export function licenseOf(doc: YDoc): LicenseFields & { url: string } {
+  const { rights, rightsNote } = doc.provenance;
+  const note = rightsNote?.trim() || null;
+  const name = RIGHTS_NAMES[rights] ?? rights;
+  return { rights, rights_note: note, license: !note ? name : note.toLowerCase().startsWith(name.toLowerCase()) ? note : `${name}: ${note}`, url: RIGHTS_URLS[rights] ?? '' };
+}
+const licenseFields = (doc: YDoc): LicenseFields => {
+  const { rights, rights_note, license } = licenseOf(doc);
+  return { rights, rights_note, license };
+};
 
 export const TOKEN_LABELS = LABELS.map((l) => l.id);
 export const BIO = ['O', ...TOKEN_LABELS.flatMap((l) => [`B-${l}`, `I-${l}`])];
@@ -27,8 +53,7 @@ export type HfRecord = {
   bboxes: Box[];
   ner_tags: string[];
   reviewed: boolean;
-  rights: string;
-};
+} & LicenseFields;
 
 // One record per page. Reading order follows the words' order on the page.
 export function toHf(doc: YDoc, opts: { onlyReviewed?: boolean; imagePath?: (p: Page) => string | null } = {}): HfRecord[] {
@@ -53,7 +78,7 @@ export function toHf(doc: YDoc, opts: { onlyReviewed?: boolean; imagePath?: (p: 
       bboxes: p.words.map((w) => norm(w.box, p)),
       ner_tags: p.words.map((w) => tag.get(w.id) ?? 'O'),
       reviewed: p.status === 'reviewed',
-      rights: doc.provenance.rights,
+      ...licenseFields(doc),
     });
   }
   return out;
@@ -68,7 +93,7 @@ export function toRelations(doc: YDoc) {
   };
   return doc.relations
     .filter((r) => byId.has(r.head) && byId.has(r.tail))
-    .map((r) => ({ doc: doc.id, type: r.type, head: side(byId.get(r.head)!), tail: side(byId.get(r.tail)!), origin: r.origin }));
+    .map((r) => ({ doc: doc.id, type: r.type, head: side(byId.get(r.head)!), tail: side(byId.get(r.tail)!), origin: r.origin, ...licenseFields(doc) }));
 }
 
 export function toRows(doc: YDoc) {
@@ -76,20 +101,28 @@ export function toRows(doc: YDoc) {
     .filter((e) => e.label === 'STEP')
     .map((e) => {
       const text = entityText(doc, e);
-      return { doc: doc.id, page: e.page, text, segments: segmentRow(text) };
+      return { doc: doc.id, page: e.page, text, segments: segmentRow(text), ...licenseFields(doc) };
     });
 }
 
 export function toCoco(docs: YDoc[], imagePath: (d: YDoc, p: Page) => string = (d, p) => `${d.id}/page-${p.n}.png`) {
   const cats = [...LABELS, ...REGION_KINDS].map((c, i) => ({ id: i + 1, name: c.id, supercategory: isRegionKind(c.id) ? 'region' : 'text' }));
   const catId = new Map(cats.map((c) => [c.name, c.id]));
-  const images: { id: number; file_name: string; width: number; height: number; doc: string; page: number }[] = [];
+  // COCO keeps licences in a top-level list that each image points to; one entry per distinct statement
+  const licenses: { id: number; name: string; url: string; rights: string; rights_note: string | null }[] = [];
+  const licenseId = (d: YDoc) => {
+    const l = licenseOf(d);
+    let hit = licenses.find((x) => x.name === l.license && x.url === l.url);
+    if (!hit) licenses.push((hit = { id: licenses.length + 1, name: l.license, url: l.url, rights: l.rights, rights_note: l.rights_note }));
+    return hit.id;
+  };
+  const images: { id: number; file_name: string; width: number; height: number; license: number; doc: string; page: number }[] = [];
   const annotations: { id: number; image_id: number; category_id: number; bbox: number[]; area: number; iscrowd: 0; text?: string }[] = [];
   for (const d of docs)
     for (const p of d.pages) {
       // COCO is in pixels of the page image; PDF points are scaled to the image if we know its size
       const id = images.length + 1;
-      images.push({ id, file_name: imagePath(d, p), width: Math.round(p.width), height: Math.round(p.height), doc: d.id, page: p.n });
+      images.push({ id, file_name: imagePath(d, p), width: Math.round(p.width), height: Math.round(p.height), license: licenseId(d), doc: d.id, page: p.n });
       for (const e of d.entities.filter((x) => x.page === p.n)) {
         const b = entityBox(d, e);
         if (!b) continue;
@@ -97,7 +130,7 @@ export function toCoco(docs: YDoc[], imagePath: (d: YDoc, p: Page) => string = (
         annotations.push({ id: annotations.length + 1, image_id: id, category_id: catId.get(e.label)!, bbox: [b[0], b[1], w, h].map((v) => Math.round(v * 10) / 10), area: Math.round(w * h), iscrowd: 0, ...(e.words ? { text: entityText(d, e) } : {}) });
       }
     }
-  return { info: { description: 'Yarnchive layout annotations', version: SCHEMA_VERSION }, licenses: [], categories: cats, images, annotations };
+  return { info: { description: 'Yarnchive layout annotations', version: SCHEMA_VERSION }, licenses, categories: cats, images, annotations };
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -157,7 +190,8 @@ export function toAlto(doc: YDoc, p: Page, fileName = `${doc.id}-p${p.n}`): stri
   </Description>
   <Tags>
 ${tags}
-    <OtherTag ID="RIGHTS" LABEL="rights" VALUE="${esc(pv.rights)}${pv.rightsNote ? ` — ${esc(pv.rightsNote)}` : ''}"/>
+    <OtherTag ID="RIGHTS" LABEL="rights" VALUE="${esc(pv.rights)}"/>
+    <OtherTag ID="DC_RIGHTS" LABEL="dc:rights" VALUE="${esc(licenseOf(doc).license)}"/>
 ${pv.title ? `    <OtherTag ID="DC_TITLE" LABEL="dc:title" VALUE="${esc(pv.title)}"/>\n` : ''}${pv.creator ? `    <OtherTag ID="DC_CREATOR" LABEL="dc:creator" VALUE="${esc(pv.creator)}"/>\n` : ''}${pv.date ? `    <OtherTag ID="DC_DATE" LABEL="dc:date" VALUE="${esc(pv.date)}"/>\n` : ''}${pv.source ? `    <OtherTag ID="DC_SOURCE" LABEL="dc:source" VALUE="${esc(pv.source)}"/>\n` : ''}${pv.identifier ? `    <OtherTag ID="DC_IDENTIFIER" LABEL="dc:identifier" VALUE="${esc(pv.identifier)}"/>\n` : ''}  </Tags>
   <Layout>
     <Page ID="p${p.n}" PHYSICAL_IMG_NR="${p.n}" WIDTH="${Math.round(p.width * k)}" HEIGHT="${Math.round(p.height * k)}"${p.rotation ? ` ROTATION="${p.rotation}"` : ''}>
@@ -181,7 +215,7 @@ export function toText(doc: YDoc): string {
     pv.publisher ? `Publisher: ${pv.publisher}` : '',
     pv.identifier ? `Identifier: ${pv.identifier}` : '',
     pv.source ? `Source: ${pv.source}${pv.sourceUrl ? ` <${pv.sourceUrl}>` : ''}` : '',
-    `Rights: ${pv.rights}${pv.rightsNote ? ` (${pv.rightsNote})` : ''}`,
+    `Rights: ${licenseOf(doc).license}`,
     pv.transcriptionNotes ? `Transcription notes: ${pv.transcriptionNotes}` : '',
   ].filter(Boolean);
   const body: string[] = [];

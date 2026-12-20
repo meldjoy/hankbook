@@ -173,6 +173,27 @@ function segmentClause(text) {
 }
 
 // src/core/export/index.ts
+var RIGHTS_NAMES = {
+  "public-domain": "Public domain",
+  cc0: "CC0 1.0 Universal",
+  "cc-by": "Creative Commons Attribution (CC BY)",
+  permission: "Used with permission",
+  unknown: "Rights not known"
+};
+var RIGHTS_URLS = {
+  "public-domain": "https://creativecommons.org/publicdomain/mark/1.0/",
+  cc0: "https://creativecommons.org/publicdomain/zero/1.0/"
+};
+function licenseOf(doc) {
+  const { rights, rightsNote } = doc.provenance;
+  const note = rightsNote?.trim() || null;
+  const name = RIGHTS_NAMES[rights] ?? rights;
+  return { rights, rights_note: note, license: !note ? name : note.toLowerCase().startsWith(name.toLowerCase()) ? note : `${name}: ${note}`, url: RIGHTS_URLS[rights] ?? "" };
+}
+var licenseFields = (doc) => {
+  const { rights, rights_note, license } = licenseOf(doc);
+  return { rights, rights_note, license };
+};
 var TOKEN_LABELS = LABELS.map((l) => l.id);
 var BIO = ["O", ...TOKEN_LABELS.flatMap((l) => [`B-${l}`, `I-${l}`])];
 var norm = (b, p) => {
@@ -201,7 +222,7 @@ function toHf(doc, opts = {}) {
       bboxes: p.words.map((w) => norm(w.box, p)),
       ner_tags: p.words.map((w) => tag.get(w.id) ?? "O"),
       reviewed: p.status === "reviewed",
-      rights: doc.provenance.rights
+      ...licenseFields(doc)
     });
   }
   return out;
@@ -213,23 +234,30 @@ function toRelations(doc) {
     const b = entityBox(doc, e);
     return { id: e.id, label: e.label, page: e.page, text: entityText(doc, e), box: b ? norm(b, p) : null };
   };
-  return doc.relations.filter((r) => byId.has(r.head) && byId.has(r.tail)).map((r) => ({ doc: doc.id, type: r.type, head: side(byId.get(r.head)), tail: side(byId.get(r.tail)), origin: r.origin }));
+  return doc.relations.filter((r) => byId.has(r.head) && byId.has(r.tail)).map((r) => ({ doc: doc.id, type: r.type, head: side(byId.get(r.head)), tail: side(byId.get(r.tail)), origin: r.origin, ...licenseFields(doc) }));
 }
 function toRows(doc) {
   return doc.entities.filter((e) => e.label === "STEP").map((e) => {
     const text = entityText(doc, e);
-    return { doc: doc.id, page: e.page, text, segments: segmentRow(text) };
+    return { doc: doc.id, page: e.page, text, segments: segmentRow(text), ...licenseFields(doc) };
   });
 }
 function toCoco(docs, imagePath = (d, p) => `${d.id}/page-${p.n}.png`) {
   const cats = [...LABELS, ...REGION_KINDS].map((c, i) => ({ id: i + 1, name: c.id, supercategory: isRegionKind(c.id) ? "region" : "text" }));
   const catId = new Map(cats.map((c) => [c.name, c.id]));
+  const licenses = [];
+  const licenseId = (d) => {
+    const l = licenseOf(d);
+    let hit = licenses.find((x) => x.name === l.license && x.url === l.url);
+    if (!hit) licenses.push(hit = { id: licenses.length + 1, name: l.license, url: l.url, rights: l.rights, rights_note: l.rights_note });
+    return hit.id;
+  };
   const images = [];
   const annotations = [];
   for (const d of docs)
     for (const p of d.pages) {
       const id = images.length + 1;
-      images.push({ id, file_name: imagePath(d, p), width: Math.round(p.width), height: Math.round(p.height), doc: d.id, page: p.n });
+      images.push({ id, file_name: imagePath(d, p), width: Math.round(p.width), height: Math.round(p.height), license: licenseId(d), doc: d.id, page: p.n });
       for (const e of d.entities.filter((x) => x.page === p.n)) {
         const b = entityBox(d, e);
         if (!b) continue;
@@ -237,7 +265,7 @@ function toCoco(docs, imagePath = (d, p) => `${d.id}/page-${p.n}.png`) {
         annotations.push({ id: annotations.length + 1, image_id: id, category_id: catId.get(e.label), bbox: [b[0], b[1], w, h].map((v) => Math.round(v * 10) / 10), area: Math.round(w * h), iscrowd: 0, ...e.words ? { text: entityText(d, e) } : {} });
       }
     }
-  return { info: { description: "Yarnchive layout annotations", version: SCHEMA_VERSION }, licenses: [], categories: cats, images, annotations };
+  return { info: { description: "Yarnchive layout annotations", version: SCHEMA_VERSION }, licenses, categories: cats, images, annotations };
 }
 var esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 function toAlto(doc, p, fileName = `${doc.id}-p${p.n}`) {
@@ -286,7 +314,8 @@ ${lines}
   </Description>
   <Tags>
 ${tags}
-    <OtherTag ID="RIGHTS" LABEL="rights" VALUE="${esc(pv.rights)}${pv.rightsNote ? ` \u2014 ${esc(pv.rightsNote)}` : ""}"/>
+    <OtherTag ID="RIGHTS" LABEL="rights" VALUE="${esc(pv.rights)}"/>
+    <OtherTag ID="DC_RIGHTS" LABEL="dc:rights" VALUE="${esc(licenseOf(doc).license)}"/>
 ${pv.title ? `    <OtherTag ID="DC_TITLE" LABEL="dc:title" VALUE="${esc(pv.title)}"/>
 ` : ""}${pv.creator ? `    <OtherTag ID="DC_CREATOR" LABEL="dc:creator" VALUE="${esc(pv.creator)}"/>
 ` : ""}${pv.date ? `    <OtherTag ID="DC_DATE" LABEL="dc:date" VALUE="${esc(pv.date)}"/>
@@ -313,7 +342,7 @@ function toText(doc) {
     pv.publisher ? `Publisher: ${pv.publisher}` : "",
     pv.identifier ? `Identifier: ${pv.identifier}` : "",
     pv.source ? `Source: ${pv.source}${pv.sourceUrl ? ` <${pv.sourceUrl}>` : ""}` : "",
-    `Rights: ${pv.rights}${pv.rightsNote ? ` (${pv.rightsNote})` : ""}`,
+    `Rights: ${licenseOf(doc).license}`,
     pv.transcriptionNotes ? `Transcription notes: ${pv.transcriptionNotes}` : ""
   ].filter(Boolean);
   const body = [];
@@ -1400,7 +1429,7 @@ function toPrettyHtml(doc) {
   const source = [pv.creator, pv.date, pv.identifier].filter(Boolean).join(" \xB7 ");
   const credit = [
     pv.source ? `Source: ${esc2(pv.source)}${pv.sourceUrl ? ` (<a href="${esc2(pv.sourceUrl)}">link</a>)` : ""}` : "",
-    `Rights: ${esc2(pv.rights)}${pv.rightsNote ? `, ${esc2(pv.rightsNote)}` : ""}`,
+    `Rights: ${esc2(licenseOf(doc).license)}`,
     pv.transcriptionNotes ? `Transcription notes: ${esc2(pv.transcriptionNotes)}` : ""
   ].filter(Boolean);
   return `<!DOCTYPE html>
@@ -1474,7 +1503,7 @@ function toPrettyMarkdown(doc) {
     });
     for (const x of s.figures.filter((f) => f.before >= s.rows.length)) out.push("", figNote(x.fig));
   }
-  out.push("", "---", "", `Source: ${md([pv.creator, pv.date, pv.source].filter(Boolean).join(", ") || doc.file.name)}${pv.sourceUrl ? ` <${pv.sourceUrl}>` : ""}  `, `Rights: ${md(pv.rights)}${pv.rightsNote ? ` (${md(pv.rightsNote)})` : ""}`, "");
+  out.push("", "---", "", `Source: ${md([pv.creator, pv.date, pv.source].filter(Boolean).join(", ") || doc.file.name)}${pv.sourceUrl ? ` <${pv.sourceUrl}>` : ""}  `, `Rights: ${md(licenseOf(doc).license)}`, "");
   return out.join("\n");
 }
 

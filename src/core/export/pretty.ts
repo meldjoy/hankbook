@@ -6,6 +6,7 @@
 import { parseLabeled } from '../labeled';
 import { prettyPattern, stepCount, type PrettyBlock, type PrettyFigure, type PrettyPattern, type PrettyRow, type Token } from '../pretty';
 import type { YDoc } from '../schema';
+import { licenseOf } from './index';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
@@ -250,7 +251,7 @@ export function toPrettyHtml(doc: YDoc): string {
   const source = [pv.creator, pv.date, pv.identifier].filter(Boolean).join(' · ');
   const credit = [
     pv.source ? `Source: ${esc(pv.source)}${pv.sourceUrl ? ` (<a href="${esc(pv.sourceUrl)}">link</a>)` : ''}` : '',
-    `Rights: ${esc(pv.rights)}${pv.rightsNote ? `, ${esc(pv.rightsNote)}` : ''}`,
+    `Rights: ${esc(licenseOf(doc).license)}`,
     pv.transcriptionNotes ? `Transcription notes: ${esc(pv.transcriptionNotes)}` : '',
   ].filter(Boolean);
   return `<!DOCTYPE html>
@@ -329,6 +330,6 @@ export function toPrettyMarkdown(doc: YDoc): string {
     });
     for (const x of s.figures.filter((f) => f.before >= s.rows.length)) out.push('', figNote(x.fig));
   }
-  out.push('', '---', '', `Source: ${md([pv.creator, pv.date, pv.source].filter(Boolean).join(', ') || doc.file.name)}${pv.sourceUrl ? ` <${pv.sourceUrl}>` : ''}  `, `Rights: ${md(pv.rights)}${pv.rightsNote ? ` (${md(pv.rightsNote)})` : ''}`, '');
+  out.push('', '---', '', `Source: ${md([pv.creator, pv.date, pv.source].filter(Boolean).join(', ') || doc.file.name)}${pv.sourceUrl ? ` <${pv.sourceUrl}>` : ''}  `, `Rights: ${md(licenseOf(doc).license)}`, '');
   return out.join('\n');
 }

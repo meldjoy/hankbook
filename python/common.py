@@ -10,6 +10,29 @@ BIO = ["O"] + [f"{p}-{l}" for l in LABELS for p in ("B", "I")]
 LABEL2ID = {l: i for i, l in enumerate(BIO)}
 SCHEMA = "yarnchive/1"
 
+# Kept in step with licenseOf() in src/core/export/index.ts
+RIGHTS_NAMES = {
+    "public-domain": "Public domain",
+    "cc0": "CC0 1.0 Universal",
+    "cc-by": "Creative Commons Attribution (CC BY)",
+    "permission": "Used with permission",
+    "unknown": "Rights not known",
+}
+
+
+def license_fields(prov: dict) -> dict:
+    """The source document's licence statement, repeated on every exported record."""
+    rights = prov.get("rights") or "unknown"
+    note = (prov.get("rightsNote") or "").strip() or None
+    name = RIGHTS_NAMES.get(rights, rights)
+    if not note:
+        statement = name
+    elif note.lower().startswith(name.lower()):
+        statement = note
+    else:
+        statement = f"{name}: {note}"
+    return {"rights": rights, "rights_note": note, "license": statement}
+
 
 def load_doc(path: str | Path) -> dict:
     d = json.loads(Path(path).read_text())
@@ -49,7 +72,7 @@ def page_records(d: dict, only_reviewed: bool = False):
             "bboxes": [norm_box(w["box"], p["width"], p["height"]) for w in p["words"]],
             "ner_tags": [tag.get(w["id"], "O") for w in p["words"]],
             "reviewed": p.get("status") == "reviewed",
-            "rights": d["provenance"].get("rights", "unknown"),
+            **license_fields(d["provenance"]),
         }
 
 
@@ -59,7 +82,13 @@ def read_records(paths, only_reviewed=False):
     for path in paths:
         path = Path(path)
         if path.suffix == ".jsonl":
-            out += [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
+            for l in path.read_text().splitlines():
+                if l.strip():
+                    r = json.loads(l)
+                    # Older exports only had the rights code
+                    if "license" not in r:
+                        r.update(license_fields({"rights": r.get("rights"), "rightsNote": r.get("rights_note")}))
+                    out.append(r)
         elif path.is_dir():
             out += read_records(sorted(path.glob("**/*.yarnchive.json")), only_reviewed)
         else:
