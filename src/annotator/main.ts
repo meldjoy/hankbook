@@ -477,7 +477,7 @@ function welcome() {
       <div class="start-copy">
         <h1>Any old pattern, one small step at a time</h1>
         <p>Open a knitting or crochet pattern (a leaflet PDF, a page from a book, a photo of a yellowed scan) and Yarnchive lays it out row by row. Repeats are counted for you, and every abbreviation is a tap away.</p>
-        <p class="start-note">Free and open source. Everything stays in this browser, and text recognition runs here too.</p>
+        <p class="start-note">Free for personal use. Everything stays in this browser, and text recognition runs here too.</p>
         <button class="start-tour" data-act="tour">Take the 1-minute tour</button>
       </div>
       <div class="start-demo yc" id="yc-demo" aria-label="Example row">
