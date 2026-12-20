@@ -1,0 +1,50 @@
+# DigitalOcean App Platform spec: Yarnchive's collection API (server/).
+# It receives opt-in correction snippets and feedback from the app on meldjoy.github.io.
+# The app itself stays on GitHub Pages; this only runs the small API and its database.
+#
+# Before the first deploy:
+#   1. Create a fine-grained GitHub token with access to meldjoy/yarnchive only and
+#      "Issues: Read and write" (nothing else), then add it in the DigitalOcean dashboard as
+#      the encrypted variable GITHUB_TOKEN (Settings → api → Environment Variables).
+#      Never commit it here.
+#   2. After the first deploy, copy the API's address (https://<app>.ondigitalocean.app) into
+#      the repository variable YARNCHIVE_API_URL (GitHub → Settings → Secrets and variables →
+#      Actions → Variables). The next site build then shows "Share my corrections" and
+#      the feedback form. Until then the site keeps working with neither.
+name: yarnchive-api
+region: nyc
+alerts:
+  - rule: DEPLOYMENT_FAILED
+services:
+  - name: api
+    github:
+      repo: meldjoy/yarnchive
+      branch: main
+      deploy_on_push: true
+    source_dir: server
+    environment_slug: node-js
+    build_command: npm ci --omit=dev
+    run_command: node src/main.mjs
+    http_port: 8080
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-0.5gb # smallest size
+    health_check:
+      http_path: /health
+    envs:
+      - key: DATABASE_URL
+        scope: RUN_TIME
+        value: ${db.DATABASE_URL}
+      - key: DATABASE_CA_CERT
+        scope: RUN_TIME
+        value: ${db.CA_CERT}
+      - key: GITHUB_REPO
+        scope: RUN_TIME
+        value: meldjoy/yarnchive
+      - key: ALLOWED_ORIGINS
+        scope: RUN_TIME
+        value: https://meldjoy.github.io
+      # GITHUB_TOKEN: set as an encrypted variable in the dashboard (see above)
+databases:
+  - name: db
+    engine: PG
+    version: "16"

@@ -13,6 +13,7 @@ import { LABELS, REGION_KINDS, RELATIONS, entityBox, entityText, isRegionKind, l
 import { datasetZip } from './bundle';
 import { deleteDoc, listDocs, loadDoc, saveDoc } from './db';
 import { fileToDataUrl, loadImages, loadPdf, reOcrPage } from './load';
+import { openFeedback, openShare, sharePanel } from './outreach';
 import { SAMPLES } from './samples';
 import { endTour, startTour, tourActive, tourName, tourSeen, type TourName } from './tour';
 
@@ -526,7 +527,7 @@ function welcome() {
 
 const busyLayer = () => (S.busy ? `<div class="busy" role="status" aria-live="polite"><div class="spinner"></div><p id="busy-msg">${esc(S.busy)}</p></div>` : '');
 // Shown at the bottom of every screen
-const footer = () => `<footer class="site-foot">A free-for-personal-use offering of meldjoy, <a href="https://www.meldjoy.co" target="_blank" rel="noopener">https://www.meldjoy.co</a></footer>`;
+const footer = () => `<footer class="site-foot"><span>A free-for-personal-use offering of meldjoy, <a href="https://www.meldjoy.co" target="_blank" rel="noopener">https://www.meldjoy.co</a></span><button class="link foot-fb" data-act="feedback">Send feedback</button></footer>`;
 
 const chrome = () => `<div id="flash" role="status" aria-live="polite"></div>
   <dialog id="copy-dlg"><h2></h2><p class="muted">If the download didn't start, copy this and save it as a file.</p><textarea readonly></textarea><div class="row"><button class="btn" data-act="copy">Copy</button><button class="btn primary" data-act="close-dlg">Done</button></div></dialog>`;
@@ -742,6 +743,7 @@ function sourcePanel() {
       <button class="btn" data-act="export" data-k="text">Transcription (.txt)</button>
       <button class="btn" data-act="export" data-k="coco">Layout boxes (COCO .json)</button>
     </div>
+    ${sharePanel(S.doc!)}
     <h3>History</h3>
     <ul class="hist small">${(S.doc!.history ?? []).slice(-8).reverse().map((h) => `<li><span class="muted">${esc(h.at.slice(0, 16).replace('T', ' '))}</span> ${esc(h.what)}</li>`).join('')}</ul>`;
 }
@@ -1061,6 +1063,12 @@ app.addEventListener('click', (ev) => {
       flash('Copied.');
       break;
     }
+    case 'share':
+      openShare(S.doc!);
+      break;
+    case 'feedback':
+      openFeedback();
+      break;
     case 'close-dlg':
       (document.getElementById('copy-dlg') as HTMLDialogElement).close();
       break;

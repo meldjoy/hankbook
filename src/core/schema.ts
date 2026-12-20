@@ -44,7 +44,8 @@ export const RELATIONS = [
 ] as const;
 export type RelationType = (typeof RELATIONS)[number]['id'];
 
-export type Word = { id: string; text: string; box: Box; conf?: number };
+// `ocr` keeps what the OCR read when a person has corrected `text`
+export type Word = { id: string; text: string; box: Box; conf?: number; ocr?: string };
 export type Line = { id: string; words: string[]; box: Box; size?: number; bold?: boolean };
 export type Region = { id: string; kind: RegionKind; box: Box; source?: 'pdf' | 'drawn' };
 

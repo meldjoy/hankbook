@@ -45,3 +45,16 @@ analytics or tracking. The app's files are served by its host (for the
 public site, GitHub Pages), and when a pattern is opened by web address
 (for example from the browser extension), that one file is downloaded from
 the address given and then read locally.
+
+Two optional features send something to meldjoy, and only when the user
+presses Send:
+
+  - Share my corrections (Improve Yarnchive): small correction snippets,
+    each only the changed words with at most two words either side, and,
+    if the user ticks the box, the document's words, positions and labels
+    without page images. Only documents marked public domain, CC0 or CC BY
+    can be shared. The user sees exactly what will be sent first.
+  - Send feedback: the user's message is posted publicly as an Issue in
+    Yarnchive's GitHub repository.
+
+Neither collects names, email addresses or other personal details.

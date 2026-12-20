@@ -25,6 +25,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+        env:
+          # Set in GitHub → Settings → Secrets and variables → Actions → Variables, once the API is running
+          VITE_API_URL: ${{ vars.YARNCHIVE_API_URL }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
