@@ -2,7 +2,7 @@
   "name": "yarnchive",
   "version": "0.1.0",
   "description": "Label printed knitting and crochet patterns and export open training data",
-  "license": "Apache-2.0",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "bin": {
     "yarnchive": "cli/yarnchive.mjs"
