@@ -1,0 +1,28 @@
+{
+  "name": "yarnchive",
+  "version": "0.1.0",
+  "description": "Label printed knitting and crochet patterns and export open training data",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "yarnchive": "cli/yarnchive.mjs"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/build-cli.mjs",
+    "check": "tsc --noEmit",
+    "test": "node scripts/build-cli.mjs && node tests/run.mjs",
+    "cli": "node scripts/build-cli.mjs"
+  },
+  "dependencies": {
+    "fflate": "^0.8.4",
+    "pdfjs-dist": "4.10.38",
+    "tesseract.js": "^5.1.1"
+  },
+  "devDependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "~5.8.0",
+    "vite": "^6.3.0"
+  }
+}
