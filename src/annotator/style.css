@@ -279,4 +279,3 @@ dialog textarea { width: 100%; height: 50vh; font: 0.8rem ui-monospace, monospac
 .pg-thanks p { flex: 1 1 380px; margin: 0; font-family: var(--book); font-size: 1.02rem; line-height: 1.55; }
 .pg-thanks a:not(.btn) { color: var(--accent); }
 .btn.pg-donate { text-decoration: none; color: var(--ink); flex: none; }
-.foot-pg { font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; font-style: normal; font-weight: 700; color: var(--accent); }
