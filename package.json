@@ -16,6 +16,8 @@
     "build:extension": "node scripts/build-extension.mjs"
   },
   "dependencies": {
+    "@fontsource/atkinson-hyperlegible": "^5.3.1",
+    "@fontsource/libre-caslon-text": "^5.3.1",
     "fflate": "^0.8.4",
     "pdfjs-dist": "4.10.38",
     "tesseract.js": "^5.1.1"

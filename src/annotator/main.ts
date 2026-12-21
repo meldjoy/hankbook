@@ -2,6 +2,12 @@
 // and steps, review page by page, and export training data. Everything stays in this
 // browser until you export it.
 import { migrated } from './migrate';
+// Typefaces travel with the app (nothing is fetched from a font service): Libre Caslon for
+// headings and prose, Atkinson Hyperlegible for steps and controls
+import '@fontsource/libre-caslon-text/latin-400.css';
+import '@fontsource/libre-caslon-text/latin-400-italic.css';
+import '@fontsource/atkinson-hyperlegible/latin-400.css';
+import '@fontsource/atkinson-hyperlegible/latin-700.css';
 import './style.css';
 
 import { strToU8 } from 'fflate';
@@ -460,7 +466,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>${PRETTY_CSS}</style>`);
 
 const header = () => `
   <header class="top">
-    <button class="brand" data-act="home" aria-label="Hankbook home"><img class="mark" src="icon.svg" alt="" width="30" height="30"> Hankbook</button>
+    <button class="brand" data-act="home" aria-label="Hankbook home"><img class="mark" src="icon.png" alt="" width="45" height="35"> Hankbook</button>
     ${S.doc ? `<div class="appswitch" role="radiogroup" aria-label="Mode">
       <button role="radio" aria-checked="${S.app === 'craft'}" data-act="app" data-m="craft" title="Follow a pattern row by row">Craft</button>
       <button role="radio" aria-checked="${S.app === 'improve'}" data-act="app" data-m="improve" title="Label pages and export training data"><span class="long">Improve Hankbook</span><span class="short">Improve</span></button>
@@ -520,8 +526,12 @@ function welcome() {
       <h2>Public-domain patterns to try</h2>
       <p class="wip-note"><b>Antique patterns are a work in progress.</b> Old wording, worn scans and unusual layouts don't always read right yet. If a row looks wrong, check it against the printed page, and fix it in Improve Hankbook to help the next maker.</p>
       <div class="cards">
-        ${SAMPLES.map((x, i) => `<button class="card" data-act="sample" data-i="${i}" data-m="craft"><strong>${esc(x.provenance.title ?? x.label)}</strong><span>${esc([x.provenance.creator, x.provenance.date].filter(Boolean).join(' · '))}</span><span class="muted">${x.kind === 'pdf' ? 'PDF' : 'Scanned pages, read here'}</span></button>`).join('')}
+        ${SAMPLES.map((x, i) => `<button class="card" data-act="sample" data-i="${i}" data-m="craft"><span class="call" title="Call number: Project Gutenberg eBook">${esc(callNumber(x.provenance))}</span><strong>${esc(x.provenance.title ?? x.label)}</strong><span>${esc([x.provenance.creator, x.provenance.date].filter(Boolean).join(', '))}</span><span class="muted">${x.kind === 'pdf' ? 'PDF' : 'Scanned pages, read here'}</span></button>`).join('')}
       </div>
+      <aside class="pg-thanks">
+        <p>These patterns come from <a href="https://www.gutenberg.org/" target="_blank" rel="noopener">Project Gutenberg</a>, whose volunteers have kept free books online since 1971. Hankbook isn't affiliated with them, but leans on their work.</p>
+        <a class="btn pg-donate" href="https://www.gutenberg.org/donate/" target="_blank" rel="noopener">Donate to Project Gutenberg</a>
+      </aside>
     </section>
     <p class="drop" id="drop">Or drop a PDF, page photos or a .hankbook.json file anywhere on this page.</p>
   </main>
@@ -529,8 +539,11 @@ function welcome() {
 }
 
 const busyLayer = () => (S.busy ? `<div class="busy" role="status" aria-live="polite"><div class="spinner"></div><p id="busy-msg">${esc(S.busy)}</p></div>` : '');
+// The number written on a sample's catalog card: its identifier, or its Project Gutenberg eBook number
+const callNumber = (p: Provenance) => p.identifier ?? (/#(\d+)/.exec(p.source ?? '')?.[1] ? `PG\n${/#(\d+)/.exec(p.source ?? '')![1]}` : '');
+
 // Shown at the bottom of every screen
-const footer = () => `<footer class="site-foot"><span>A free-for-personal-use offering of meldjoy, <a href="https://www.meldjoy.co" target="_blank" rel="noopener">https://www.meldjoy.co</a></span><button class="link foot-fb" data-act="feedback">Send feedback</button></footer>`;
+const footer = () => `<footer class="site-foot"><span>A free-for-personal-use offering of meldjoy, <a href="https://www.meldjoy.co" target="_blank" rel="noopener">https://www.meldjoy.co</a></span><button class="link foot-fb" data-act="feedback">Send feedback</button><a class="foot-pg" href="https://www.gutenberg.org/donate/" target="_blank" rel="noopener">Donate to Project Gutenberg</a></footer>`;
 
 const chrome = () => `<div id="flash" role="status" aria-live="polite"></div>
   <dialog id="copy-dlg"><h2></h2><p class="muted">If the download didn't start, copy this and save it as a file.</p><textarea readonly></textarea><div class="row"><button class="btn" data-act="copy">Copy</button><button class="btn primary" data-act="close-dlg">Done</button></div></dialog>`;
