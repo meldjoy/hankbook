@@ -543,7 +543,7 @@ const busyLayer = () => (S.busy ? `<div class="busy" role="status" aria-live="po
 const callNumber = (p: Provenance) => p.identifier ?? (/#(\d+)/.exec(p.source ?? '')?.[1] ? `PG\n${/#(\d+)/.exec(p.source ?? '')![1]}` : '');
 
 // Shown at the bottom of every screen
-const footer = () => `<footer class="site-foot"><span>A free-for-personal-use offering of meldjoy, <a href="https://www.meldjoy.co" target="_blank" rel="noopener">https://www.meldjoy.co</a></span><button class="link foot-fb" data-act="feedback">Send feedback</button><a class="foot-pg" href="https://www.gutenberg.org/donate/" target="_blank" rel="noopener">Donate to Project Gutenberg</a></footer>`;
+const footer = () => `<footer class="site-foot"><span>A free-for-personal-use offering of meldjoy, <a href="https://www.meldjoy.co" target="_blank" rel="noopener">https://www.meldjoy.co</a></span><button class="link foot-fb" data-act="feedback">Send feedback</button></footer>`;
 
 const chrome = () => `<div id="flash" role="status" aria-live="polite"></div>
   <dialog id="copy-dlg"><h2></h2><p class="muted">If the download didn't start, copy this and save it as a file.</p><textarea readonly></textarea><div class="row"><button class="btn" data-act="copy">Copy</button><button class="btn primary" data-act="close-dlg">Done</button></div></dialog>`;
