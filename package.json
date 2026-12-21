@@ -1,11 +1,11 @@
 {
-  "name": "yarnchive",
+  "name": "hankbook",
   "version": "0.1.0",
   "description": "Label printed knitting and crochet patterns and export open training data",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "bin": {
-    "yarnchive": "cli/yarnchive.mjs"
+    "hankbook": "cli/hankbook.mjs"
   },
   "scripts": {
     "dev": "vite",

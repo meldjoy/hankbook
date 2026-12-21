@@ -1,11 +1,11 @@
-"""Fine-tune a layout-aware token classifier on Yarnchive pages.
+"""Fine-tune a layout-aware token classifier on Hankbook pages.
 
 Default model: LiLT (SCUT-DLVCLab/lilt-roberta-en-base, MIT licence). It reads words and
 their boxes only, no page image, so it runs on phones and the weights can be shared openly.
 (LayoutLMv3's weights are CC BY-NC-SA and are deliberately not the default.)
 
-    python train.py yarnchive-pages --out yarnchive-lilt --epochs 30
-    python train.py yarnchive-pages --push you/yarnchive-lilt
+    python train.py hankbook-pages --out hankbook-lilt --epochs 30
+    python train.py hankbook-pages --push you/hankbook-lilt
     python train.py docs/ --tiny        # minutes on a laptop CPU, no downloads: checks the pipeline
 """
 from __future__ import annotations
@@ -95,14 +95,14 @@ def metrics(p):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("data", help="a dataset folder from to_hf.py, a pages.jsonl, or a folder of .yarnchive.json files")
+    ap.add_argument("data", help="a dataset folder from to_hf.py, a pages.jsonl, or a folder of .hankbook.json files")
     ap.add_argument("--model", default="SCUT-DLVCLab/lilt-roberta-en-base")
-    ap.add_argument("--out", default="yarnchive-lilt")
+    ap.add_argument("--out", default="hankbook-lilt")
     ap.add_argument("--epochs", type=float, default=30)
     ap.add_argument("--lr", type=float, default=5e-5)
     ap.add_argument("--batch", type=int, default=4)
     ap.add_argument("--only-reviewed", action="store_true")
-    ap.add_argument("--push", help="Hub repo id for the model, e.g. you/yarnchive-lilt")
+    ap.add_argument("--push", help="Hub repo id for the model, e.g. you/hankbook-lilt")
     ap.add_argument("--tiny", action="store_true", help="tiny random model and data-built tokenizer: no downloads")
     a = ap.parse_args()
 

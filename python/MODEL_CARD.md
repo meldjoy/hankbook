@@ -3,15 +3,15 @@ license: mit
 language: [en]
 library_name: transformers
 pipeline_tag: token-classification
-tags: [document-layout, knitting, crochet, cultural-heritage, lilt, yarnchive]
-datasets: [yarnchive/pattern-pages]
+tags: [document-layout, knitting, crochet, cultural-heritage, lilt, hankbook]
+datasets: [hankbook/pattern-pages]
 ---
 
-# Yarnchive pattern reader
+# Hankbook pattern reader
 
 Labels the words on a printed knitting or crochet pattern page (title, materials, gauge, sizes,
 abbreviations, section headings, row and round instructions, captions, running headers) from the
-words and their positions. Trained with [Yarnchive](https://github.com/yarnchive/yarnchive) on
+words and their positions. Trained with [Hankbook](https://github.com/meldjoy/hankbook) on
 public-domain leaflets, books and scans.
 
 - Base model: {{base}}
@@ -20,7 +20,7 @@ public-domain leaflets, books and scans.
 ## Use
 
 Give it the words and 0–1000 boxes from OCR or a PDF text layer (see `python/predict.py`).
-The Yarnchive core library turns the labelled words into a followable pattern, splitting long rows
+The Hankbook core library turns the labelled words into a followable pattern, splitting long rows
 into chunks with counted repeats.
 
 ## Scores per label

@@ -1,6 +1,7 @@
-// Yarnchive annotator: label words and picture regions on pattern pages, link captions
+// Hankbook annotator: label words and picture regions on pattern pages, link captions
 // and steps, review page by page, and export training data. Everything stays in this
 // browser until you export it.
+import { migrated } from './migrate';
 import './style.css';
 
 import { strToU8 } from 'fflate';
@@ -9,7 +10,7 @@ import { toAlto, toCoco, toText } from '../core/export';
 import { PRETTY_CSS, prettyCard, prettyCards, prettyIntro, prettyOf, prettyPhotos, prettyTools, toPrettyHtml, toPrettyMarkdown, wirePretty } from '../core/export/pretty';
 import { newId, prelabel } from '../core/prelabel';
 import { glossaryFor, prettyRow } from '../core/pretty';
-import { LABELS, REGION_KINDS, RELATIONS, entityBox, entityText, isRegionKind, labelColor, unionBox, type Box, type Entity, type Label, type Page, type Provenance, type RegionKind, type RelationType, type YDoc } from '../core/schema';
+import { LABELS, REGION_KINDS, RELATIONS, entityBox, entityText, isDocSchema, isRegionKind, upgradeDoc, labelColor, unionBox, type Box, type Entity, type Label, type Page, type Provenance, type RegionKind, type RelationType, type YDoc } from '../core/schema';
 import { datasetZip } from './bundle';
 import { deleteDoc, listDocs, loadDoc, saveDoc } from './db';
 import { fileToDataUrl, loadImages, loadPdf, reOcrPage } from './load';
@@ -19,13 +20,13 @@ import { endTour, startTour, tourActive, tourName, tourSeen, type TourName } fro
 
 type Mode = 'select' | 'region' | 'pan';
 type Tab = 'label' | 'preview' | 'source';
-// Craft: follow a pattern row by row. Improve Yarnchive: label pages and export training data.
+// Craft: follow a pattern row by row. Improve Hankbook: label pages and export training data.
 type AppMode = 'craft' | 'improve';
 const startMode = (): AppMode => {
   const h = location.hash.slice(1);
   if (h === 'craft' || h === 'improve') return h;
   try {
-    const v = localStorage.getItem('yarnchive:mode');
+    const v = localStorage.getItem('hankbook:mode');
     if (v === 'craft' || v === 'improve') return v;
   } catch {
     /* storage can be unavailable */
@@ -287,7 +288,7 @@ function setApp(m: AppMode, quiet = false) {
   if (S.app === m) return;
   S.app = m;
   try {
-    localStorage.setItem('yarnchive:mode', m);
+    localStorage.setItem('hankbook:mode', m);
   } catch {
     /* ignore */
   }
@@ -317,7 +318,9 @@ async function openFiles(files: FileList | File[]) {
   const json = list.find((f) => f.name.endsWith('.json'));
   if (json) {
     const d = JSON.parse(await json.text()) as YDoc;
-    if (!d.schema?.startsWith('yarnchive/')) return flash('That JSON file is not a Yarnchive document.');
+    // Files saved under the app's old name (Yarnchive, .yarnchive.json) open too
+    if (!isDocSchema(d.schema)) return flash('That JSON file is not a Hankbook document.');
+    upgradeDoc(d);
     // Page images chosen alongside the document replace the relative paths it points to
     const imgs = new Map(await Promise.all(list.filter((f) => f.type.startsWith('image/')).map(async (f) => [f.name, await fileToDataUrl(f)] as const)));
     let missing = 0;
@@ -337,14 +340,14 @@ async function openFiles(files: FileList | File[]) {
   const d = await busy('Opening…', async (set) => {
     if (pdf) return loadPdf(pdf.name, await pdf.arrayBuffer(), prov, set);
     const imgs = list.filter((f) => f.type.startsWith('image/')).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-    if (!imgs.length) throw new Error('Choose a PDF, page images, or a .yarnchive.json file.');
+    if (!imgs.length) throw new Error('Choose a PDF, page images, or a .hankbook.json file.');
     return loadImages(await Promise.all(imgs.map(async (f) => ({ name: f.name, url: await fileToDataUrl(f) }))), prov, set);
   });
   if (d) {
     openDoc(d);
     if (S.app === 'craft') {
       readyForCraft();
-      flash('Opened. Tick off each step as you go. If a row looks wrong, fix it in Improve Yarnchive.');
+      flash('Opened. Tick off each step as you go. If a row looks wrong, fix it in Improve Hankbook.');
       return;
     }
     S.tab = 'source';
@@ -383,7 +386,7 @@ function download(name: string, data: Uint8Array | string, type: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   // Some embedded viewers block downloads: offer the text to copy as well
   if (typeof data === 'string') showCopy(name, data);
-  else flash(`Downloading ${name}. If nothing arrives, open Yarnchive in its own browser tab.`);
+  else flash(`Downloading ${name}. If nothing arrives, open Hankbook in its own browser tab.`);
 }
 
 function showCopy(name: string, text: string) {
@@ -400,8 +403,8 @@ async function exportAs(kind: string) {
     const all = await Promise.all((await listDocs()).map((x) => loadDoc(x.id)));
     const docs = all.filter((x): x is YDoc => !!x);
     const scope = (document.getElementById('zip-scope') as HTMLSelectElement | null)?.value ?? 'this';
-    download(`yarnchive-dataset-${new Date().toISOString().slice(0, 10)}.zip`, datasetZip(scope === 'all' ? docs : [d], { onlyReviewed }), 'application/zip');
-  } else if (kind === 'json') download(`${d.id}.yarnchive.json`, JSON.stringify(d), 'application/json');
+    download(`hankbook-dataset-${new Date().toISOString().slice(0, 10)}.zip`, datasetZip(scope === 'all' ? docs : [d], { onlyReviewed }), 'application/zip');
+  } else if (kind === 'json') download(`${d.id}.hankbook.json`, JSON.stringify(d), 'application/json');
   else if (kind === 'alto') download(`${d.id}-p${page()!.n}.alto.xml`, toAlto(d, page()!), 'application/xml');
   else if (kind === 'text') download(`${d.id}.txt`, toText(d), 'text/plain');
   else if (kind === 'pretty-html') download(`${d.id}.pattern.html`, toPrettyHtml(d), 'text/html');
@@ -438,7 +441,7 @@ function render() {
   const demo = document.getElementById('yc-demo');
   if (demo) wirePretty(demo);
   const cv = document.getElementById('yc-craft');
-  if (cv) wirePretty(cv, `yarnchive:ticks:${S.doc!.id}`);
+  if (cv) wirePretty(cv, `hankbook:ticks:${S.doc!.id}`);
 }
 
 // The walkthrough for whatever is on screen: once, the first time you see it
@@ -457,17 +460,17 @@ document.head.insertAdjacentHTML('beforeend', `<style>${PRETTY_CSS}</style>`);
 
 const header = () => `
   <header class="top">
-    <button class="brand" data-act="home" aria-label="Yarnchive home"><img class="mark" src="icon.svg" alt="" width="30" height="30"> Yarnchive</button>
+    <button class="brand" data-act="home" aria-label="Hankbook home"><img class="mark" src="icon.svg" alt="" width="30" height="30"> Hankbook</button>
     ${S.doc ? `<div class="appswitch" role="radiogroup" aria-label="Mode">
       <button role="radio" aria-checked="${S.app === 'craft'}" data-act="app" data-m="craft" title="Follow a pattern row by row">Craft</button>
-      <button role="radio" aria-checked="${S.app === 'improve'}" data-act="app" data-m="improve" title="Label pages and export training data"><span class="long">Improve Yarnchive</span><span class="short">Improve</span></button>
+      <button role="radio" aria-checked="${S.app === 'improve'}" data-act="app" data-m="improve" title="Label pages and export training data"><span class="long">Improve Hankbook</span><span class="short">Improve</span></button>
     </div>` : ''}
     ${S.doc ? `<span class="doc-title" title="${esc(S.doc.provenance.title ?? '')}">${esc(S.doc.provenance.title || S.doc.file.name)}</span>` : '<span class="doc-title"></span>'}
     <button class="icon help" data-act="tour" aria-label="Show me around" title="Show me around">?</button>
     <label class="btn primary"><span class="long">Open file</span><span class="short">Open</span><input type="file" accept="application/pdf,image/*,.json" multiple data-act="open" hidden></label>
   </header>`;
 
-// The start screen: what Yarnchive does, shown with a real row card, then the two ways in.
+// The start screen: what Hankbook does, shown with a real row card, then the two ways in.
 const DEMO = 'K 2, p 2, * k 1, thread over, k 2 tog; repeat from * 3 times more, k 2 (24 sts).';
 function welcome() {
   const demo = prettyRow({ label: 'Row 3', side: 'RS', text: DEMO }, glossaryFor([], 'knit'), 'Row 3');
@@ -477,7 +480,7 @@ function welcome() {
     <section class="start-hero">
       <div class="start-copy">
         <h1>Any old pattern, one small step at a time</h1>
-        <p>Open a knitting or crochet pattern (a leaflet PDF, a page from a book, a photo of a yellowed scan) and Yarnchive lays it out row by row. Repeats are counted for you, and every abbreviation is a tap away.</p>
+        <p>Open a knitting or crochet pattern (a leaflet PDF, a page from a book, a photo of a yellowed scan) and Hankbook lays it out row by row. Repeats are counted for you, and every abbreviation is a tap away.</p>
         <p class="start-note">Free for personal use. Everything stays in this browser, and text recognition runs here too.</p>
         <button class="start-tour" data-act="tour">Take the 1-minute tour</button>
       </div>
@@ -498,9 +501,9 @@ function welcome() {
         </div>
       </article>
       <article class="mode mode-improve">
-        <h2>Improve Yarnchive</h2>
+        <h2>Improve Hankbook</h2>
         <p class="mode-lead">Teach it to read old patterns <span class="beta" title="This part is still being built and may change">Beta</span></p>
-        <p>Check the labels Yarnchive suggests on each page, fix what it got wrong, and export open training data, so the next pattern reads better for every maker.</p>
+        <p>Check the labels Hankbook suggests on each page, fix what it got wrong, and export open training data, so the next pattern reads better for every maker.</p>
         <div class="mode-act">
           <label class="btn">Open pages to label<input type="file" accept="application/pdf,image/*,.json" multiple data-act="open" data-m="improve" hidden></label>
           ${sample(0, 'improve', 'Try a scan from 1918')}
@@ -515,12 +518,12 @@ function welcome() {
 
     <section class="start-samples">
       <h2>Public-domain patterns to try</h2>
-      <p class="wip-note"><b>Antique patterns are a work in progress.</b> Old wording, worn scans and unusual layouts don't always read right yet. If a row looks wrong, check it against the printed page, and fix it in Improve Yarnchive to help the next maker.</p>
+      <p class="wip-note"><b>Antique patterns are a work in progress.</b> Old wording, worn scans and unusual layouts don't always read right yet. If a row looks wrong, check it against the printed page, and fix it in Improve Hankbook to help the next maker.</p>
       <div class="cards">
         ${SAMPLES.map((x, i) => `<button class="card" data-act="sample" data-i="${i}" data-m="craft"><strong>${esc(x.provenance.title ?? x.label)}</strong><span>${esc([x.provenance.creator, x.provenance.date].filter(Boolean).join(' · '))}</span><span class="muted">${x.kind === 'pdf' ? 'PDF' : 'Scanned pages, read here'}</span></button>`).join('')}
       </div>
     </section>
-    <p class="drop" id="drop">Or drop a PDF, page photos or a .yarnchive.json file anywhere on this page.</p>
+    <p class="drop" id="drop">Or drop a PDF, page photos or a .hankbook.json file anywhere on this page.</p>
   </main>
   ${footer()}${busyLayer()}${chrome()}`;
 }
@@ -533,13 +536,14 @@ const chrome = () => `<div id="flash" role="status" aria-live="polite"></div>
   <dialog id="copy-dlg"><h2></h2><p class="muted">If the download didn't start, copy this and save it as a file.</p><textarea readonly></textarea><div class="row"><button class="btn" data-act="copy">Copy</button><button class="btn primary" data-act="close-dlg">Done</button></div></dialog>`;
 
 async function fillLibrary() {
+  await migrated; // documents saved under the old name show up here too
   const el = document.getElementById('library');
   if (!el) return;
   const docs = await listDocs();
   // Craft progress: the share of steps ticked, from the ticks saved for that document
   const ticked = (id: string) => {
     try {
-      const v = JSON.parse(localStorage.getItem(`yarnchive:ticks:${id}`) ?? 'null');
+      const v = JSON.parse(localStorage.getItem(`hankbook:ticks:${id}`) ?? 'null');
       const s = String(v?.s ?? '');
       return s.length ? Math.round((s.split('1').length - 1) / s.length * 100) : null;
     } catch {
@@ -608,7 +612,7 @@ function craftView() {
   const p = prettyOf(d);
   const pg = page()!;
   const cards = prettyCards(p);
-  const empty = `<div class="craft-empty"><p>Yarnchive couldn't find the rows on these pages yet.</p><p class="muted">You can teach it: mark the rows in Improve Yarnchive, and they'll show up here.</p><button class="btn primary" data-act="app" data-m="improve">Open in Improve Yarnchive</button></div>`;
+  const empty = `<div class="craft-empty"><p>Hankbook couldn't find the rows on these pages yet.</p><p class="muted">You can teach it: mark the rows in Improve Hankbook, and they'll show up here.</p><button class="btn primary" data-act="app" data-m="improve">Open in Improve Hankbook</button></div>`;
   return `${header()}
   <main class="craft ${S.showOrig ? '' : 'noorig'}">
     <section class="craft-read" data-keep-scroll="craft">
@@ -624,7 +628,7 @@ function craftView() {
         </div>
         ${prettyIntro(p)}
         ${cards || empty}
-        ${cards ? '<p class="craft-fix muted small">Something read wrong? <button class="link" data-act="app" data-m="improve">Fix it in Improve Yarnchive</button> and it helps the next maker too.</p>' : ''}
+        ${cards ? '<p class="craft-fix muted small">Something read wrong? <button class="link" data-act="app" data-m="improve">Fix it in Improve Hankbook</button> and it helps the next maker too.</p>' : ''}
       </div>
     </section>
     ${
@@ -736,7 +740,7 @@ function sourcePanel() {
       <label class="field"><span>Dataset scope</span><select id="zip-scope"><option value="this">This document</option><option value="all">Every document in this browser</option></select></label>
       <label class="check"><input type="checkbox" id="only-reviewed" ${reviewed ? 'checked' : ''}> Only reviewed pages in the training file</label>
       <button class="btn primary" data-act="export" data-k="zip">Dataset for Hugging Face (.zip)</button>
-      <button class="btn" data-act="export" data-k="json">This document (.yarnchive.json)</button>
+      <button class="btn" data-act="export" data-k="json">This document (.hankbook.json)</button>
       <button class="btn" data-act="export" data-k="alto">ALTO XML for this page</button>
       <button class="btn" data-act="export" data-k="pretty-html">Pretty pattern to follow (.html)</button>
       <button class="btn" data-act="export" data-k="pretty-md">Pretty pattern (.md)</button>
@@ -1175,14 +1179,14 @@ async function openFromLink() {
   try {
     await load();
   } catch {
-    // In the extension, Yarnchive may first need permission to read files from that site
+    // In the extension, Hankbook may first need permission to read files from that site
     if (ext?.permissions && origin && !src.startsWith('file:') && !(await ext.permissions.contains({ origins: [origin] }))) {
       const host = new URL(src).hostname;
-      flashAction(`Yarnchive needs permission to read files from ${host}.`, 'Allow', async () => {
+      flashAction(`Hankbook needs permission to read files from ${host}.`, 'Allow', async () => {
         if (await ext.permissions!.request({ origins: [origin] })) load().catch((e) => flash(`Couldn’t open it: ${e instanceof Error ? e.message : e}`));
       });
     } else if (src.startsWith('file:')) {
-      flash('To open files from your computer, turn on “Allow access to file URLs” for Yarnchive in chrome://extensions. Or use Open file.');
+      flash('To open files from your computer, turn on “Allow access to file URLs” for Hankbook in chrome://extensions. Or use Open file.');
     } else {
       flash('Couldn’t download that file. Save it, then use Open file.');
     }

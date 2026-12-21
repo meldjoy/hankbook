@@ -1,10 +1,10 @@
 {
-  "name": "yarnchive-collection-api",
+  "name": "hankbook-collection-api",
   "private": true,
   "version": "0.1.0",
   "license": "SEE LICENSE IN ../LICENSE",
   "type": "module",
-  "description": "Receives opt-in correction snippets and feedback from the Yarnchive app.",
+  "description": "Receives opt-in correction snippets and feedback from the Hankbook app.",
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node src/main.mjs",

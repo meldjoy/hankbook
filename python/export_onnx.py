@@ -1,7 +1,7 @@
-"""Export a trained Yarnchive model to ONNX for on-device use (phones, browsers).
+"""Export a trained Hankbook model to ONNX for on-device use (phones, browsers).
 
     pip install "optimum[onnxruntime]"
-    python export_onnx.py yarnchive-lilt --out yarnchive-lilt-onnx --quantize
+    python export_onnx.py hankbook-lilt --out hankbook-lilt-onnx --quantize
 
 The quantized model is a few tens of MB and runs with onnxruntime-web or onnxruntime-react-native,
 so apps such as Ewetelier's Barn can read patterns without sending pages anywhere.
@@ -16,7 +16,7 @@ from transformers import AutoTokenizer, LiltForTokenClassification
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("model")
-    ap.add_argument("--out", default="yarnchive-onnx")
+    ap.add_argument("--out", default="hankbook-onnx")
     ap.add_argument("--quantize", action="store_true", help="int8 weights (needs onnxruntime)")
     a = ap.parse_args()
     out = Path(a.out)

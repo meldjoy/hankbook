@@ -1,9 +1,17 @@
-// Yarnchive document format (v1).
+// Hankbook document format (v1).
 // One JSON file per document: page geometry, words with boxes, lines, image regions,
 // labelled entities (groups of words), relations between entities, and provenance.
 // Coordinates are in page units (PDF points, or pixels for scans), origin top-left.
 
-export const SCHEMA_VERSION = 'yarnchive/1';
+export const SCHEMA_VERSION = 'hankbook/1';
+// Documents saved before the app was renamed from Yarnchive. Same format, older name.
+const LEGACY_SCHEMAS = ['yarnchive/1'];
+export const isDocSchema = (s: unknown): boolean => typeof s === 'string' && (s === SCHEMA_VERSION || LEGACY_SCHEMAS.includes(s));
+// Brings an older document up to the current name; the content needs no changes.
+export function upgradeDoc<T extends { schema: string }>(d: T): T {
+  if (LEGACY_SCHEMAS.includes(d.schema)) (d as { schema: string }).schema = SCHEMA_VERSION;
+  return d;
+}
 
 export type Box = [x0: number, y0: number, x1: number, y1: number];
 

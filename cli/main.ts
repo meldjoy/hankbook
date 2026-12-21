@@ -1,8 +1,8 @@
-// yarnchive command line: extract PDFs, prelabel, preview and export without a browser.
-//   yarnchive extract pattern.pdf [--out pattern.yarnchive.json] [--title "…"] [--rights public-domain]
-//   yarnchive prelabel doc.yarnchive.json            (adds silver labels, keeps human ones)
-//   yarnchive parse doc.yarnchive.json               (what a maker would see, with row checklists)
-//   yarnchive export docs/*.yarnchive.json --format hf|rel|rows|coco|alto|text|pretty|md [--out dir] [--reviewed]
+// hankbook command line: extract PDFs, prelabel, preview and export without a browser.
+//   hankbook extract pattern.pdf [--out pattern.hankbook.json] [--title "…"] [--rights public-domain]
+//   hankbook prelabel doc.hankbook.json            (adds silver labels, keeps human ones)
+//   hankbook parse doc.hankbook.json               (what a maker would see, with row checklists)
+//   hankbook export docs/*.hankbook.json --format hf|rel|rows|coco|alto|text|pretty|md [--out dir] [--reviewed]
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -12,7 +12,7 @@ import { toPrettyHtml, toPrettyMarkdown } from '../src/core/export/pretty';
 import { parseLabeled } from '../src/core/labeled';
 import { extractPdf } from '../src/core/pdf';
 import { prelabel } from '../src/core/prelabel';
-import { SCHEMA_VERSION, type Provenance, type YDoc } from '../src/core/schema';
+import { SCHEMA_VERSION, upgradeDoc, type Provenance, type YDoc } from '../src/core/schema';
 
 const args = process.argv.slice(2);
 const flag = (name: string) => {
@@ -27,7 +27,7 @@ const bool = (name: string) => {
   if (i >= 0) args.splice(i, 1);
   return i >= 0;
 };
-const read = (f: string) => JSON.parse(readFileSync(f, 'utf8')) as YDoc;
+const read = (f: string) => upgradeDoc(JSON.parse(readFileSync(f, 'utf8')) as YDoc); // .yarnchive.json files from before the rename open too
 const write = (f: string, d: unknown) => writeFileSync(f, typeof d === 'string' ? d : JSON.stringify(d, null, 1));
 const slug = (s: string) => s.toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 
@@ -53,8 +53,8 @@ async function main() {
       history: [{ at: new Date().toISOString(), what: 'extracted text layer' }],
     };
     if (scanned) console.error('This PDF has little or no text layer: it is a scan. Run python/prepare.py (OCR with Tesseract) or open it in the annotator.');
-    write(out ?? `${doc.id}.yarnchive.json`, doc);
-    console.log(`${pages.length} pages, ${pages.reduce((a, p) => a + p.words.length, 0)} words, ${pages.reduce((a, p) => a + p.regions.length, 0)} picture regions → ${out ?? `${doc.id}.yarnchive.json`}`);
+    write(out ?? `${doc.id}.hankbook.json`, doc);
+    console.log(`${pages.length} pages, ${pages.reduce((a, p) => a + p.words.length, 0)} words, ${pages.reduce((a, p) => a + p.regions.length, 0)} picture regions → ${out ?? `${doc.id}.hankbook.json`}`);
   } else if (cmd === 'prelabel') {
     for (const f of args) {
       const doc = read(f);

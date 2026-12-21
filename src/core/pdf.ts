@@ -1,4 +1,4 @@
-// PDF → Yarnchive pages: words with boxes, lines in reading order, image regions.
+// PDF → Hankbook pages: words with boxes, lines in reading order, image regions.
 // Works in browsers (with page images) and in Node (text and regions only).
 // pdf.js is passed in so each environment can load it its own way.
 import type { Box, Line, Page, Region, Word } from './schema';

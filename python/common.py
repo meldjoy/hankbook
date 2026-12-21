@@ -1,4 +1,4 @@
-"""Shared helpers for the Yarnchive training kit: reading documents and label lists."""
+"""Shared helpers for the Hankbook training kit: reading documents and label lists."""
 from __future__ import annotations
 
 import json
@@ -8,7 +8,7 @@ from pathlib import Path
 LABELS = ["TITLE", "BYLINE", "SECTION", "STEP", "MATERIALS", "GAUGE", "SIZES", "ABBREV", "NOTE", "CAPTION", "HEADING", "PAGE_FURNITURE", "ADVERT"]
 BIO = ["O"] + [f"{p}-{l}" for l in LABELS for p in ("B", "I")]
 LABEL2ID = {l: i for i, l in enumerate(BIO)}
-SCHEMA = "yarnchive/1"
+SCHEMA = "hankbook/1"
 
 # Kept in step with licenseOf() in src/core/export/index.ts
 RIGHTS_NAMES = {
@@ -36,8 +36,10 @@ def license_fields(prov: dict) -> dict:
 
 def load_doc(path: str | Path) -> dict:
     d = json.loads(Path(path).read_text())
-    if not str(d.get("schema", "")).startswith("yarnchive/"):
-        raise ValueError(f"{path} is not a Yarnchive document")
+    # Documents saved before the rename say "yarnchive/1"; the format is the same
+    if not str(d.get("schema", "")).startswith(("hankbook/", "yarnchive/")):
+        raise ValueError(f"{path} is not a Hankbook document")
+    d["schema"] = SCHEMA
     return d
 
 
@@ -77,7 +79,7 @@ def page_records(d: dict, only_reviewed: bool = False):
 
 
 def read_records(paths, only_reviewed=False):
-    """Records from .yarnchive.json files, or from a pages.jsonl the annotator exported."""
+    """Records from .hankbook.json files, or from a pages.jsonl the annotator exported."""
     out = []
     for path in paths:
         path = Path(path)
@@ -90,7 +92,9 @@ def read_records(paths, only_reviewed=False):
                         r.update(license_fields({"rights": r.get("rights"), "rightsNote": r.get("rights_note")}))
                     out.append(r)
         elif path.is_dir():
-            out += read_records(sorted(path.glob("**/*.yarnchive.json")), only_reviewed)
+            # Folders may still hold files saved under the old name
+            found = sorted(set(path.glob("**/*.hankbook.json")) | set(path.glob("**/*.yarnchive.json")))
+            out += read_records(found, only_reviewed)
         else:
             out += list(page_records(load_doc(path), only_reviewed))
     if only_reviewed:

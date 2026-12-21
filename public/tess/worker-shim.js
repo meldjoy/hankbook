@@ -8,7 +8,7 @@
       return realFetch(u, opts).then(function (r) {
         if (r.ok) return r;
         importScripts(u.replace(/eng\.traineddata\.gz$/, 'eng-traineddata.js'));
-        var bin = atob(self.__yarnchiveEng);
+        var bin = atob(self.__hankbookEng);
         var bytes = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         return new Response(bytes);

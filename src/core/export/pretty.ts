@@ -278,10 +278,10 @@ ${prettyPhotos(p)}
 ${prettyTools()}
 ${prettyIntro(p)}
 ${prettyCards(p) || '<p>No steps labelled yet.</p>'}
-<footer>${credit.map((c) => `<p>${c}</p>`).join('')}<p>Made with Yarnchive from <i>${esc(doc.file.name)}</i>. Ticks stay in this browser.</p></footer>
+<footer>${credit.map((c) => `<p>${c}</p>`).join('')}<p>Made with Hankbook from <i>${esc(doc.file.name)}</i>. Ticks stay in this browser.</p></footer>
 </main>
 <script>
-(${wirePretty.toString()})(document.getElementById('yc'), ${JSON.stringify(`yarnchive:${doc.id}`)});
+(${wirePretty.toString()})(document.getElementById('yc'), ${JSON.stringify(`hankbook:${doc.id}`)});
 </script>
 </body>
 </html>

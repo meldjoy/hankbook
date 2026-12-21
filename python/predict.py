@@ -1,6 +1,6 @@
-"""Run a trained model over Yarnchive documents and write its labels back for review.
+"""Run a trained model over Hankbook documents and write its labels back for review.
 
-    python predict.py you/yarnchive-lilt new-leaflet.yarnchive.json
+    python predict.py you/hankbook-lilt new-leaflet.hankbook.json
 
 Model labels arrive marked origin "model" on pages that nobody has reviewed; open the file in
 the annotator, fix what's wrong, mark pages reviewed, export, retrain. Pages already reviewed

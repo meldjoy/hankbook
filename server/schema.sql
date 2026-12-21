@@ -1,4 +1,4 @@
--- Yarnchive collection database. Safe to run again: every statement is idempotent.
+-- Hankbook collection database. Safe to run again: every statement is idempotent.
 -- Nothing here identifies a person: contributors are random IDs made in their browser,
 -- and IP addresses are never stored.
 

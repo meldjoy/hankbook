@@ -5,7 +5,7 @@
 //   DATABASE_URL=... node scripts/admin.mjs accept <id> [...]  mark as accepted
 //   DATABASE_URL=... node scripts/admin.mjs reject <id> [...]  mark as rejected
 //   DATABASE_URL=... node scripts/admin.mjs export <folder>    write accepted data for training:
-//        <folder>/snippets.jsonl and <folder>/docs/<id>.yarnchive.json
+//        <folder>/snippets.jsonl and <folder>/docs/<id>.hankbook.json
 //        (the docs/ folder goes straight into python/to_hf.py and train.py)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -35,7 +35,7 @@ try {
     const s = await db.query(`SELECT s.data, c.rights, c.app_version FROM snippets s JOIN contributions c ON c.id = s.contribution_id WHERE c.status = 'accepted' ORDER BY s.id`);
     writeFileSync(join(out, 'snippets.jsonl'), s.rows.map((r) => JSON.stringify({ ...r.data, rights: r.rights, app_version: r.app_version })).join('\n') + (s.rows.length ? '\n' : ''));
     const d = await db.query(`SELECT d.contribution_id, d.doc FROM documents d JOIN contributions c ON c.id = d.contribution_id WHERE c.status = 'accepted'`);
-    for (const r of d.rows) writeFileSync(join(out, 'docs', `${r.contribution_id}.yarnchive.json`), JSON.stringify({ ...r.doc, file: { name: `${r.contribution_id}.pdf`, ...r.doc.file } }));
+    for (const r of d.rows) writeFileSync(join(out, 'docs', `${r.contribution_id}.hankbook.json`), JSON.stringify({ ...r.doc, file: { name: `${r.contribution_id}.pdf`, ...r.doc.file } }));
     console.log(`Wrote ${s.rows.length} snippets and ${d.rows.length} documents to ${out}/`);
   } else {
     console.log('Usage: node scripts/admin.mjs pending | show <id> | accept <id...> | reject <id...> | export <folder>');

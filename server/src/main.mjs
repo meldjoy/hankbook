@@ -1,7 +1,7 @@
 // Starts the collection API. Settings come from the environment:
 //   DATABASE_URL     Postgres connection string (App Platform fills this in from the attached database)
 //   GITHUB_TOKEN     fine-grained token with "Issues: read and write" on GITHUB_REPO only (a secret)
-//   GITHUB_REPO      where feedback Issues go, default meldjoy/yarnchive
+//   GITHUB_REPO      where feedback Issues go, default meldjoy/hankbook
 //   ALLOWED_ORIGINS  comma-separated sites allowed to call the API, default https://meldjoy.github.io
 //   PORT             default 8080
 import { readFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ const db = new pg.Pool({
 await db.query(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
 
 const fileIssue = env.GITHUB_TOKEN
-  ? githubIssueFiler({ token: env.GITHUB_TOKEN, repo: env.GITHUB_REPO ?? 'meldjoy/yarnchive' })
+  ? githubIssueFiler({ token: env.GITHUB_TOKEN, repo: env.GITHUB_REPO ?? 'meldjoy/hankbook' })
   : async () => {
       throw new Error('GITHUB_TOKEN is not set');
     };
@@ -35,4 +35,4 @@ const handler = createHandler({
 });
 
 const port = Number(env.PORT ?? 8080);
-createServer(handler).listen(port, () => console.log(`yarnchive collection API on :${port}`));
+createServer(handler).listen(port, () => console.log(`hankbook collection API on :${port}`));

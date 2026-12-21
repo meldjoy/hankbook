@@ -1,4 +1,4 @@
-// Yarnchive's background worker: the toolbar button and right-click menu open the
+// Hankbook's background worker: the toolbar button and right-click menu open the
 // annotator (packaged inside the extension) on the current PDF, a linked PDF, or an image.
 // Nothing is sent anywhere: files are read in the extension and stay in this browser.
 
@@ -6,9 +6,9 @@ const app = (src) => chrome.runtime.getURL('app/index.html') + (src ? `?src=${en
 const looksLikePattern = (url) => /^(https?|file):/i.test(url || '') && /\.(pdf|jpe?g|png|gif|webp|tiff?)(\?|#|$)/i.test(url);
 
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.create({ id: 'yc-link', title: 'Open in Yarnchive', contexts: ['link'], targetUrlPatterns: ['*://*/*.pdf*', '*://*/*.PDF*', 'file:///*'] });
-  chrome.contextMenus.create({ id: 'yc-image', title: 'Read this image in Yarnchive', contexts: ['image'] });
-  chrome.contextMenus.create({ id: 'yc-page', title: 'Open this PDF in Yarnchive', contexts: ['page'], documentUrlPatterns: ['*://*/*.pdf*', '*://*/*.PDF*', 'file:///*.pdf', 'file:///*.PDF'] });
+  chrome.contextMenus.create({ id: 'yc-link', title: 'Open in Hankbook', contexts: ['link'], targetUrlPatterns: ['*://*/*.pdf*', '*://*/*.PDF*', 'file:///*'] });
+  chrome.contextMenus.create({ id: 'yc-image', title: 'Read this image in Hankbook', contexts: ['image'] });
+  chrome.contextMenus.create({ id: 'yc-page', title: 'Open this PDF in Hankbook', contexts: ['page'], documentUrlPatterns: ['*://*/*.pdf*', '*://*/*.PDF*', 'file:///*.pdf', 'file:///*.PDF'] });
 });
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {

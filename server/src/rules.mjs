@@ -1,8 +1,8 @@
 // What the collection API accepts. Pure functions, no database, so they can be tested alone.
 // Kept in step with src/core/share.ts in the app; the server never trusts the app to have checked.
 
-export const SHARE_FORMAT = 'yarnchive-share/1';
-export const SCHEMA_VERSION = 'yarnchive/1';
+export const SHARE_FORMAT = 'hankbook-share/1';
+export const SCHEMA_VERSION = 'hankbook/1';
 // Only documents whose source is freely licensed. Everything else is refused, snippets included.
 export const OPEN_RIGHTS = ['public-domain', 'cc0', 'cc-by'];
 export const SNIPPET_MAX_WORDS = 12;
@@ -135,7 +135,7 @@ export function issueFor(fb) {
     body: `${defuse(fb.body)
       .split('\n')
       .map((l) => `> ${l}`)
-      .join('\n')}\n\n---\n_Sent through the Yarnchive feedback form (app ${defuse(fb.app_version)}). Posted publicly; not verified._`,
+      .join('\n')}\n\n---\n_Sent through the Hankbook feedback form (app ${defuse(fb.app_version)}). Posted publicly; not verified._`,
     labels: ['from feedback form', t.label],
   };
 }
