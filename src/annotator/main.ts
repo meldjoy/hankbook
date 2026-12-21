@@ -466,7 +466,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>${PRETTY_CSS}</style>`);
 
 const header = () => `
   <header class="top">
-    <button class="brand" data-act="home" aria-label="Hankbook home"><img class="mark" src="icon.svg" alt="" width="30" height="30"> Hankbook</button>
+    <button class="brand" data-act="home" aria-label="Hankbook home"><img class="mark" src="icon.png" alt="" width="45" height="35"> Hankbook</button>
     ${S.doc ? `<div class="appswitch" role="radiogroup" aria-label="Mode">
       <button role="radio" aria-checked="${S.app === 'craft'}" data-act="app" data-m="craft" title="Follow a pattern row by row">Craft</button>
       <button role="radio" aria-checked="${S.app === 'improve'}" data-act="app" data-m="improve" title="Label pages and export training data"><span class="long">Improve Hankbook</span><span class="short">Improve</span></button>

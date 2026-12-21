@@ -35,7 +35,7 @@ h3 { font-size: 1.05rem; font-style: italic; margin: 20px 0 8px; color: var(--in
 
 .top { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-bottom: 3px double var(--ink); background: var(--card); position: sticky; top: 0; z-index: 5; min-height: 56px; }
 .brand { display: flex; align-items: center; gap: 8px; border: 0; background: none; font-family: var(--book); font-size: 1.4rem; color: var(--ink); padding: 6px; }
-.mark { width: 30px; height: 30px; }
+.mark { width: auto; height: 35px; }
 .doc-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); }
 
 .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 16px; border-radius: 3px; border: 1.5px solid var(--ink); background: var(--card); font-weight: 700; }
