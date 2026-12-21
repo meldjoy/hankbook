@@ -24,7 +24,7 @@ function wordsOfRun(r: Run, pageH: number, nextId: () => string): Word[] {
 }
 const round = (n: number) => Math.round(n * 10) / 10;
 
-// Lines in reading order. Same rules as the Ewetelier reader: baseline groups, a wide gap
+// Lines in reading order. Rules: baseline groups, a wide gap
 // starts a new line, and real two-column pages are read left column first.
 function buildLines(runs: Run[], pageW: number, pageH: number, nextWord: () => string, nextLine: () => string): { words: Word[]; lines: Line[] } {
   runs.sort((a, b) => b.y - a.y || a.x - b.x);

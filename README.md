@@ -2,7 +2,7 @@
 
 **Read old patterns, teach new readers.** Hankbook turns printed knitting and crochet patterns (leaflets, pattern books, magazine pages and archival scans) into labelled, openly licensed training data. It also includes the rule-based reader that turns a page into a followable, step-by-step pattern.
 
-It's a separate utility. Apps such as Ewetelier call it from their pattern libraries (see [Using it from an app](#using-it-from-an-app)).
+It's a separate utility that other apps can call from their pattern libraries (see [Using it from an app](#using-it-from-an-app)).
 
 Licence: Copyright (c) 2026 meldjoy. All rights reserved; free for personal, non-commercial use (see `LICENSE`). Every dependency is open source (see `THIRD_PARTY.md`).
 
@@ -98,11 +98,11 @@ The default is [LiLT](https://huggingface.co/SCUT-DLVCLab/lilt-roberta-en-base) 
 
 ## Using it from an app
 
-The core is plain TypeScript with no DOM requirement beyond what pdf.js needs. Ewetelier's Barn vendors `src/core/parse.ts`, `techniques.ts` and `segment.ts`:
+The core is plain TypeScript with no DOM requirement beyond what pdf.js needs. An app can vendor `src/core/parse.ts`, `techniques.ts` and `segment.ts`:
 
-- The Barn reads a PDF on the phone and parses it.
+- The app reads a PDF on the phone and parses it.
 - It shows the current row as a checklist using `segmentRow` / `ticks` and saves exactly where in the row you stopped.
-- Optionally, the Barn can send only a pattern the user chooses to share to a Hankbook collection for review.
+- Optionally, the app can send only a pattern the user chooses to share to a Hankbook collection for review.
 
 When a trained model is published, the app runs its ONNX version locally and uses `parseLabeled` in place of the rules.
 
