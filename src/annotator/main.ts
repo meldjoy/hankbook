@@ -529,7 +529,7 @@ function welcome() {
         ${SAMPLES.map((x, i) => `<button class="card" data-act="sample" data-i="${i}" data-m="craft"><span class="call" title="Call number: Project Gutenberg eBook">${esc(callNumber(x.provenance))}</span><strong>${esc(x.provenance.title ?? x.label)}</strong><span>${esc([x.provenance.creator, x.provenance.date].filter(Boolean).join(', '))}</span><span class="muted">${x.kind === 'pdf' ? 'PDF' : 'Scanned pages, read here'}</span></button>`).join('')}
       </div>
       <aside class="pg-thanks">
-        <p>These patterns come from <a href="https://www.gutenberg.org/" target="_blank" rel="noopener">Project Gutenberg</a>, whose volunteers have kept free books online since 1971. Hankbook isn't affiliated with them, but leans on their work.</p>
+        <p>These patterns come from <a href="https://www.gutenberg.org/" target="_blank" rel="noopener">Project Gutenberg</a>, whose volunteers have kept free books online since 1971. Hankbook isn't affiliated with them, but leans on their work and would love to contribute to their mission.</p>
         <a class="btn pg-donate" href="https://www.gutenberg.org/donate/" target="_blank" rel="noopener">Donate to Project Gutenberg</a>
       </aside>
     </section>
