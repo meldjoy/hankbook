@@ -8,7 +8,7 @@ import { SNIPPET_MAX_WORDS, buildShare, canShare, wordCount } from '../src/core/
 const assert = (c: unknown, m: string) => {
   if (!c) throw new Error(m);
 };
-const load = (): YDoc => JSON.parse(readFileSync('data/seed/05-single-block-set.yarnchive.json', 'utf8'));
+const load = (): YDoc => JSON.parse(readFileSync('data/seed/05-single-block-set.hankbook.json', 'utf8'));
 const opts = { contributor: '00000000-0000-4000-8000-000000000000', appVersion: 'test' };
 const textOf = (d: YDoc, ids: string[]) => ids.map((id) => d.pages[0].words.find((w) => w.id === id)!.text).join(' ');
 

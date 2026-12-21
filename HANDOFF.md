@@ -1,8 +1,8 @@
-# Yarnchive: starting a new chat
+# Hankbook: starting a new chat
 
-Attach `Yarnchive.zip` to a new chat and paste this:
+Attach `Hankbook.zip` to a new chat and paste this:
 
-> This is Yarnchive, an open-source (Apache-2.0) tool for turning printed knitting and crochet patterns, especially archival prints, scans and PDFs, into labelled training data and followable patterns. It's separate from my Ewetelier app, but Ewetelier's Barn uses its core library (`src/core/parse.ts`, `techniques.ts`, `segment.ts`).
+> This is Hankbook, an open-source (Apache-2.0) tool for turning printed knitting and crochet patterns, especially archival prints, scans and PDFs, into labelled training data and followable patterns. It's separate from my Ewetelier app, but Ewetelier's Barn uses its core library (`src/core/parse.ts`, `techniques.ts`, `segment.ts`).
 > Unzip it, run `npm install && npm run build`, and read README.md.
 > First task: make the reader output of each step prettier and less like the PDF. Format rows as clear cards with:
 > - the row label and side (RS/WS)
@@ -14,9 +14,9 @@ Attach `Yarnchive.zip` to a new chat and paste this:
 > Show this in the annotator's Reader preview and export it as a clean "pretty pattern" (HTML or Markdown) alongside ALTO and text.
 
 ## Where things are
-- Annotator (Vite, vanilla TypeScript): `src/annotator/`. The live demo is the "Yarnchive annotator" artifact.
+- Annotator (Vite, vanilla TypeScript): `src/annotator/`. The live demo is the "Hankbook annotator" artifact.
 - Core:
-  - `src/core/schema.ts`: document format `yarnchive/1`.
+  - `src/core/schema.ts`: document format `hankbook/1`.
   - `pdf.ts`: word boxes.
   - `parse.ts`: rule reader, with a `trace` used for prelabels.
   - `segment.ts`: row chunks and repeats.

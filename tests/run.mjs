@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const dir = mkdtempSync(join(tmpdir(), 'yarnchive-tests-'));
+const dir = mkdtempSync(join(tmpdir(), 'hankbook-tests-'));
 let failed = 0;
 try {
   for (const f of readdirSync('tests').filter((x) => x.endsWith('.test.ts')).sort()) {

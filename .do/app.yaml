@@ -1,24 +1,24 @@
-# DigitalOcean App Platform spec: Yarnchive's collection API (server/).
+# DigitalOcean App Platform spec: Hankbook's collection API (server/).
 # It receives opt-in correction snippets and feedback from the app on meldjoy.github.io.
 # The app itself stays on GitHub Pages; this only runs the small API and its database.
 #
 # Before the first deploy:
-#   1. Create a fine-grained GitHub token with access to meldjoy/yarnchive only and
+#   1. Create a fine-grained GitHub token with access to meldjoy/hankbook only and
 #      "Issues: Read and write" (nothing else), then add it in the DigitalOcean dashboard as
 #      the encrypted variable GITHUB_TOKEN (Settings → api → Environment Variables).
 #      Never commit it here.
 #   2. After the first deploy, copy the API's address (https://<app>.ondigitalocean.app) into
-#      the repository variable YARNCHIVE_API_URL (GitHub → Settings → Secrets and variables →
+#      the repository variable HANKBOOK_API_URL (GitHub → Settings → Secrets and variables →
 #      Actions → Variables). The next site build then shows "Share my corrections" and
 #      the feedback form. Until then the site keeps working with neither.
-name: yarnchive-api
+name: hankbook-api
 region: nyc
 alerts:
   - rule: DEPLOYMENT_FAILED
 services:
   - name: api
     github:
-      repo: meldjoy/yarnchive
+      repo: meldjoy/hankbook
       branch: main
       deploy_on_push: true
     source_dir: server
@@ -39,7 +39,7 @@ services:
         value: ${db.CA_CERT}
       - key: GITHUB_REPO
         scope: RUN_TIME
-        value: meldjoy/yarnchive
+        value: meldjoy/hankbook
       - key: ALLOWED_ORIGINS
         scope: RUN_TIME
         value: https://meldjoy.github.io

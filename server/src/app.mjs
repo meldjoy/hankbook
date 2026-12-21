@@ -122,7 +122,7 @@ export function githubIssueFiler({ token, repo, fetchImpl = fetch }) {
     const post = (payload) =>
       fetchImpl(`https://api.github.com/repos/${repo}/issues`, {
         method: 'POST',
-        headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'content-type': 'application/json', 'user-agent': 'yarnchive-feedback' },
+        headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'content-type': 'application/json', 'user-agent': 'hankbook-feedback' },
         body: JSON.stringify(payload),
       });
     let r = await post(issue);

@@ -1,9 +1,9 @@
-# Yarnchive collection API
+# Hankbook collection API
 
-A small Node service that receives two things from the Yarnchive app, and only when a person presses a button:
+A small Node service that receives two things from the Hankbook app, and only when a person presses a button:
 
-1. **Shared corrections** (`POST /v1/contributions`), from **Share my corrections** in Improve Yarnchive.
-2. **Feedback** (`POST /v1/feedback`), from the feedback form. Each post is filed as a **public Issue** in `meldjoy/yarnchive`.
+1. **Shared corrections** (`POST /v1/contributions`), from **Share my corrections** in Improve Hankbook.
+2. **Feedback** (`POST /v1/feedback`), from the feedback form. Each post is filed as a **public Issue** in `meldjoy/hankbook`.
 
 The app works without it. Nothing is sent anywhere unless someone uses one of those two buttons.
 
@@ -29,7 +29,7 @@ export DATABASE_URL=...            # from the DigitalOcean database page
 node scripts/admin.mjs pending      # what's waiting
 node scripts/admin.mjs show <id>    # the snippets in one contribution
 node scripts/admin.mjs accept <id>  # or: reject <id>
-node scripts/admin.mjs export out/  # out/snippets.jsonl and out/docs/*.yarnchive.json
+node scripts/admin.mjs export out/  # out/snippets.jsonl and out/docs/*.hankbook.json
 ```
 
 `out/docs/` goes straight into the training kit: `python python/to_hf.py out/docs`, then `train.py`.
@@ -41,9 +41,9 @@ node scripts/admin.mjs export out/  # out/snippets.jsonl and out/docs/*.yarnchiv
 | `DATABASE_URL` | Postgres connection string. The tables are created on start (`schema.sql`). |
 | `DATABASE_CA_CERT` | The managed database's CA certificate (App Platform fills it in) |
 | `GITHUB_TOKEN` | A fine-grained token with **Issues: Read and write** on `GITHUB_REPO` only. Keep it secret. |
-| `GITHUB_REPO` | Where feedback Issues go, default `meldjoy/yarnchive` |
+| `GITHUB_REPO` | Where feedback Issues go, default `meldjoy/hankbook` |
 | `ALLOWED_ORIGINS` | Sites allowed to call the API, default `https://meldjoy.github.io` |
 
-Deployment is described in `../.do/app.yaml`. Once it's running, put its address in the repository variable `YARNCHIVE_API_URL`, and the next site build shows the share button and the feedback form.
+Deployment is described in `../.do/app.yaml`. Once it's running, put its address in the repository variable `HANKBOOK_API_URL`, and the next site build shows the share button and the feedback form.
 
 Tests: `npm test` runs the rule tests. With `TEST_DATABASE_URL` pointing at an empty Postgres database, it also runs the API tests.

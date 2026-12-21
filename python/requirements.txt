@@ -1,4 +1,4 @@
-# Yarnchive training kit. All Apache-2.0, MIT or BSD licensed.
+# Hankbook training kit. All Apache-2.0, MIT or BSD licensed.
 pypdfium2>=4.30          # PDF rendering (Apache-2.0 / BSD-3)
 pytesseract>=0.3.13      # Tesseract OCR wrapper (Apache-2.0); needs the tesseract binary
 opencv-python-headless>=4.10  # deskew (Apache-2.0)

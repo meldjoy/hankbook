@@ -10,12 +10,12 @@ const TOURS: Record<TourName, Step[]> = {
     {
       sel: '#yc-demo .yc-row',
       title: 'Every row, made easy to follow',
-      body: 'This is one row from an old pattern, laid out the Yarnchive way. Try it: tick a step, or tap an underlined abbreviation such as k2tog to see what it means.',
+      body: 'This is one row from an old pattern, laid out the Hankbook way. Try it: tick a step, or tap an underlined abbreviation such as k2tog to see what it means.',
     },
     {
       sel: '#yc-demo .yc-rep',
       title: 'Repeats, counted for you',
-      body: 'Old patterns say “repeat 3 times more”. Yarnchive shows the total, and logs a pass each time you tick every step in the box.',
+      body: 'Old patterns say “repeat 3 times more”. Hankbook shows the total, and logs a pass each time you tick every step in the box.',
     },
     {
       sel: '.mode-craft',
@@ -24,7 +24,7 @@ const TOURS: Record<TourName, Step[]> = {
     },
     {
       sel: '.mode-improve',
-      title: 'Improve Yarnchive: teach it to read',
+      title: 'Improve Hankbook: teach it to read',
       body: 'If a row reads wrong, fix the labels here. Every fix can become open training data, so the next old pattern reads better for everyone.',
     },
     {
@@ -57,14 +57,14 @@ const TOURS: Record<TourName, Step[]> = {
     {
       sel: '.appswitch',
       title: 'Something read wrong?',
-      body: 'Switch to Improve Yarnchive to fix the labels. The cards here update straight away.',
+      body: 'Switch to Improve Hankbook to fix the labels. The cards here update straight away.',
     },
   ],
   improve: [
     {
       sel: '#pagebox',
       title: 'Label the page',
-      body: 'Yarnchive has already suggested labels. Tap words, or drag a box around them, then choose a label to fix what it got wrong.',
+      body: 'Hankbook has already suggested labels. Tap words, or drag a box around them, then choose a label to fix what it got wrong.',
     },
     {
       sel: '.labels',
@@ -89,7 +89,7 @@ const TOURS: Record<TourName, Step[]> = {
   ],
 };
 
-const seenKey = (t: TourName) => `yarnchive:tour:${t}`;
+const seenKey = (t: TourName) => `hankbook:tour:${t}`;
 export function tourSeen(t: TourName): boolean {
   try {
     return localStorage.getItem(seenKey(t)) === '1';

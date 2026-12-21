@@ -1,7 +1,7 @@
-"""Yarnchive annotations → a Hugging Face dataset (local folder, or pushed to the Hub).
+"""Hankbook annotations → a Hugging Face dataset (local folder, or pushed to the Hub).
 
-    python to_hf.py docs/ --out yarnchive-pages
-    python to_hf.py export/data/pages.jsonl --push you/yarnchive-pages --only-reviewed
+    python to_hf.py docs/ --out hankbook-pages
+    python to_hf.py export/data/pages.jsonl --push you/hankbook-pages --only-reviewed
 
 Refuses to push documents whose rights are unknown or not open.
 """
@@ -31,8 +31,8 @@ def build(paths, only_reviewed=False) -> Dataset:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("inputs", nargs="+")
-    ap.add_argument("--out", default="yarnchive-pages")
-    ap.add_argument("--push", help="Hub repo id, e.g. your-name/yarnchive-pages")
+    ap.add_argument("--out", default="hankbook-pages")
+    ap.add_argument("--push", help="Hub repo id, e.g. your-name/hankbook-pages")
     ap.add_argument("--only-reviewed", action="store_true")
     ap.add_argument("--test-size", type=float, default=0.15)
     a = ap.parse_args()

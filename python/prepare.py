@@ -1,7 +1,7 @@
-"""Scans and PDFs → Yarnchive documents, for archives with many pages.
+"""Scans and PDFs → Hankbook documents, for archives with many pages.
 
     python prepare.py leaflet.pdf --title "Star Book No. 189" --date 1962 --rights public-domain
-    python prepare.py scans/*.tif --title "Handbook of Wool Knitting" --out handbook.yarnchive.json
+    python prepare.py scans/*.tif --title "Handbook of Wool Knitting" --out handbook.hankbook.json
 
 Pages with a text layer keep it (word boxes from pdfium). Pages without one are rendered at
 300 dpi, straightened with OpenCV, and read with Tesseract. The untouched scan is always kept
@@ -124,7 +124,7 @@ def text_page(n: int, page, out_dir: Path, doc_id: str, scale: float) -> dict:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("files", nargs="+", help="one PDF, or page images in order")
-    ap.add_argument("--out", help="output .yarnchive.json (images go in images/<id>/ beside it)")
+    ap.add_argument("--out", help="output .hankbook.json (images go in images/<id>/ beside it)")
     ap.add_argument("--title"), ap.add_argument("--creator"), ap.add_argument("--date"), ap.add_argument("--publisher")
     ap.add_argument("--identifier"), ap.add_argument("--source"), ap.add_argument("--source-url")
     ap.add_argument("--rights", default="unknown", choices=["public-domain", "cc0", "cc-by", "permission", "unknown"])
@@ -137,7 +137,7 @@ def main():
 
     first = Path(a.files[0])
     doc_id = slug(a.title or first.stem)
-    out = Path(a.out or f"{doc_id}.yarnchive.json")
+    out = Path(a.out or f"{doc_id}.hankbook.json")
     img_dir = out.parent / "images" / doc_id
     img_dir.mkdir(parents=True, exist_ok=True)
     pages, history = [], [{"at": now(), "what": f"prepared with python/prepare.py from {', '.join(Path(f).name for f in a.files)}"}]
@@ -171,7 +171,7 @@ def main():
     doc = {"schema": SCHEMA, "id": doc_id, "file": {"name": first.name, "sha256": sha, "kind": kind}, "provenance": prov,
            "pages": pages, "entities": [], "relations": [], "history": history}
     save_doc(doc, out)
-    print(f"→ {out}. Next: `yarnchive prelabel {out}` for suggested labels, then review in the annotator.")
+    print(f"→ {out}. Next: `hankbook prelabel {out}` for suggested labels, then review in the annotator.")
 
 
 if __name__ == "__main__":

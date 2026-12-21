@@ -13,7 +13,7 @@ export function lineText(page: Page, lineId: string): string {
   return line.words.map((w) => byId.get(w) ?? '').join(' ');
 }
 
-// The reader's input format, from a Yarnchive document
+// The reader's input format, from a Hankbook document
 export function toRaw(doc: YDoc): { pages: RawPage[]; photos: RawPhoto[] } {
   const pages: RawPage[] = doc.pages.map((p) => ({
     n: p.n,

@@ -40,7 +40,7 @@ export function datasetZip(docs: YDoc[], opts: { onlyReviewed: boolean }): Uint8
     files[`pretty/${d.id}.pattern.md`] = strToU8(toPrettyMarkdown(d));
     // The source annotation, with images pointing at the files above instead of embedded
     const slim = { ...d, pages: d.pages.map((p) => ({ ...p, image: pathOf(d, p.n) ?? undefined })) };
-    files[`docs/${d.id}.yarnchive.json`] = strToU8(JSON.stringify(slim));
+    files[`docs/${d.id}.hankbook.json`] = strToU8(JSON.stringify(slim));
   }
   files['README.md'] = strToU8(card(docs, hf.length, opts.onlyReviewed));
   return zipSync(files, { level: 6 });
@@ -57,8 +57,8 @@ function card(docs: YDoc[], pages: number, onlyReviewed: boolean) {
 license: ${license}
 language: [en]
 task_categories: [token-classification, object-detection]
-tags: [document-layout, knitting, crochet, cultural-heritage, ocr, alto, yarnchive]
-pretty_name: Yarnchive pattern pages
+tags: [document-layout, knitting, crochet, cultural-heritage, ocr, alto, hankbook]
+pretty_name: Hankbook pattern pages
 configs:
 - config_name: pages
   data_files: data/pages.jsonl
@@ -68,9 +68,9 @@ configs:
   data_files: data/rows.jsonl
 ---
 
-# Yarnchive pattern pages
+# Hankbook pattern pages
 
-Layout annotations for printed knitting and crochet patterns, made with [Yarnchive](https://github.com/yarnchive/yarnchive)
+Layout annotations for printed knitting and crochet patterns, made with [Hankbook](https://github.com/meldjoy/hankbook)
 to train readers that turn archival pattern leaflets, books and scans into followable, step-by-step patterns.
 
 - Documents: ${docs.length} · pages: ${total} · reviewed by a person: ${reviewed}${onlyReviewed ? ' (only reviewed pages are in data/pages.jsonl)' : ''}
@@ -88,7 +88,7 @@ to train readers that turn archival pattern leaflets, books and scans into follo
 | \`alto/\` | ALTO v4 XML per page, with layout labels as \`TAGREFS\` and pictures as \`Illustration\` |
 | \`text/\` | Reading-order transcriptions with provenance |
 | \`pretty/\` | Each pattern as row cards to follow (HTML) and as Markdown |
-| \`docs/\` | The full Yarnchive annotation files (schema \`${SCHEMA_VERSION}\`) |
+| \`docs/\` | The full Hankbook annotation files (schema \`${SCHEMA_VERSION}\`) |
 | \`images/\` | Page images, as scanned or rendered; never cleaned or cropped |
 
 ## Provenance
@@ -100,7 +100,7 @@ In \`data/coco.json\` each image points to an entry in \`licenses\`; ALTO files 
 
 ## Label quality
 
-Pages marked \`prelabelled\` carry silver labels from Yarnchive's rule-based reader and have not been checked.
+Pages marked \`prelabelled\` carry silver labels from Hankbook's rule-based reader and have not been checked.
 Pages marked \`reviewed\` were corrected by a person. Train on reviewed pages, or weight them more.
 `;
 }

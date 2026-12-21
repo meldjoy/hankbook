@@ -1,4 +1,4 @@
-/* Yarnchive: archival paper, ink and teal. High contrast, large targets, works on phones. */
+/* Hankbook: archival paper, ink and teal. High contrast, large targets, works on phones. */
 :root {
   --paper: #fbf8f3;
   --panel: #f3eee5;
@@ -159,7 +159,7 @@ svg .rubber { fill: #f2b441; fill-opacity: 0.12; stroke: #8a4b0c; stroke-dasharr
 dialog { border: 0; border-radius: 16px; width: min(720px, calc(100vw - 24px)); box-shadow: 0 10px 40px rgb(0 0 0 / 0.3); }
 dialog textarea { width: 100%; height: 50vh; font: 0.8rem ui-monospace, monospace; }
 
-/* Mode switch: Craft (follow a pattern) or Improve Yarnchive (label and export) */
+/* Mode switch: Craft (follow a pattern) or Improve Hankbook (label and export) */
 .appswitch { display: inline-flex; border: 1.5px solid var(--rule); border-radius: 999px; overflow: hidden; flex: none; }
 .appswitch button { border: 0; background: #fff; padding: 6px 14px; min-height: 38px; font-weight: 700; font-size: 0.92rem; color: var(--soft); }
 .appswitch button[aria-checked='true'] { background: var(--teal); color: #fff; }

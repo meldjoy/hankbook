@@ -20,4 +20,4 @@ They are in the public domain in the United States.
 
 ## Noto Emoji
 
-The Yarnchive icon combines two emoji from Noto Emoji by Google (https://github.com/googlefonts/noto-emoji): “Ball of Yarn” resting on “Open Book”. Both drawings are used unchanged; only their placement and size were arranged. The Noto Emoji images were drawn by Google's emoji designers and are licensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0), not under Yarnchive's own licence.
+The Hankbook icon combines two emoji from Noto Emoji by Google (https://github.com/googlefonts/noto-emoji): “Ball of Yarn” resting on “Open Book”. Both drawings are used unchanged; only their placement and size were arranged. The Noto Emoji images were drawn by Google's emoji designers and are licensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0), not under Hankbook's own licence.

@@ -1,4 +1,4 @@
-// Loading files into Yarnchive documents in the browser: PDFs (text layer, or OCR for
+// Loading files into Hankbook documents in the browser: PDFs (text layer, or OCR for
 // scans) and page images (OCR). Page images are kept as they are for preservation.
 import * as pdfjs from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';

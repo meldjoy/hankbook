@@ -130,7 +130,7 @@ export function toCoco(docs: YDoc[], imagePath: (d: YDoc, p: Page) => string = (
         annotations.push({ id: annotations.length + 1, image_id: id, category_id: catId.get(e.label)!, bbox: [b[0], b[1], w, h].map((v) => Math.round(v * 10) / 10), area: Math.round(w * h), iscrowd: 0, ...(e.words ? { text: entityText(d, e) } : {}) });
       }
     }
-  return { info: { description: 'Yarnchive layout annotations', version: SCHEMA_VERSION }, licenses, categories: cats, images, annotations };
+  return { info: { description: 'Hankbook layout annotations', version: SCHEMA_VERSION }, licenses, categories: cats, images, annotations };
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -184,8 +184,8 @@ export function toAlto(doc: YDoc, p: Page, fileName = `${doc.id}-p${p.n}`): stri
     <MeasurementUnit>${unit}</MeasurementUnit>
     <sourceImageInformation><fileName>${esc(fileName)}</fileName></sourceImageInformation>
     <Processing ID="proc1">
-      <processingStepDescription>${p.textSource === 'ocr' ? `Text recognised with ${esc(p.ocrEngine ?? 'OCR')}` : 'Text taken from the PDF text layer'}; layout labelled in Yarnchive (${SCHEMA_VERSION}); page ${p.status === 'reviewed' ? 'reviewed by a person' : 'not yet reviewed'}</processingStepDescription>
-      <processingSoftware><softwareName>Yarnchive</softwareName></processingSoftware>
+      <processingStepDescription>${p.textSource === 'ocr' ? `Text recognised with ${esc(p.ocrEngine ?? 'OCR')}` : 'Text taken from the PDF text layer'}; layout labelled in Hankbook (${SCHEMA_VERSION}); page ${p.status === 'reviewed' ? 'reviewed by a person' : 'not yet reviewed'}</processingStepDescription>
+      <processingSoftware><softwareName>Hankbook</softwareName></processingSoftware>
     </Processing>
   </Description>
   <Tags>

@@ -66,9 +66,9 @@ test('GitHub filer retries without labels when labels are refused', async () => 
   const calls = [];
   const fake = async (url, init) => {
     calls.push(JSON.parse(init.body));
-    return calls.length === 1 ? { status: 422, ok: false } : { status: 201, ok: true, json: async () => ({ number: 7, html_url: 'https://github.com/meldjoy/yarnchive/issues/7' }) };
+    return calls.length === 1 ? { status: 422, ok: false } : { status: 201, ok: true, json: async () => ({ number: 7, html_url: 'https://github.com/meldjoy/hankbook/issues/7' }) };
   };
-  const r = await githubIssueFiler({ token: 't', repo: 'meldjoy/yarnchive', fetchImpl: fake })({ title: 'a', body: 'b', labels: ['x'] });
+  const r = await githubIssueFiler({ token: 't', repo: 'meldjoy/hankbook', fetchImpl: fake })({ title: 'a', body: 'b', labels: ['x'] });
   assert.equal(r.number, 7);
   assert.ok(calls[0].labels && !calls[1].labels);
 });
@@ -83,7 +83,7 @@ before(async () => {
   db = new pg.Pool({ connectionString: dbUrl });
   await db.query('DROP TABLE IF EXISTS snippets, documents, contributions, feedback');
   await db.query(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
-  const fileIssue = async (i) => (issues.push(i), { number: issues.length, html_url: `https://github.com/meldjoy/yarnchive/issues/${issues.length}` });
+  const fileIssue = async (i) => (issues.push(i), { number: issues.length, html_url: `https://github.com/meldjoy/hankbook/issues/${issues.length}` });
   server = createServer(createHandler({ db, fileIssue, allowedOrigins: [ORIGIN] }));
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${server.address().port}`;

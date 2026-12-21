@@ -6,7 +6,12 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
 // src/core/schema.ts
-var SCHEMA_VERSION = "yarnchive/1";
+var SCHEMA_VERSION = "hankbook/1";
+var LEGACY_SCHEMAS = ["yarnchive/1"];
+function upgradeDoc(d) {
+  if (LEGACY_SCHEMAS.includes(d.schema)) d.schema = SCHEMA_VERSION;
+  return d;
+}
 var LABELS = [
   { id: "TITLE", key: "t", color: "#0F6B6B", help: "Pattern name" },
   { id: "BYLINE", key: "b", color: "#2C7A7B", help: "Designer, publisher, leaflet or book number" },
@@ -265,7 +270,7 @@ function toCoco(docs, imagePath = (d, p) => `${d.id}/page-${p.n}.png`) {
         annotations.push({ id: annotations.length + 1, image_id: id, category_id: catId.get(e.label), bbox: [b[0], b[1], w, h].map((v) => Math.round(v * 10) / 10), area: Math.round(w * h), iscrowd: 0, ...e.words ? { text: entityText(d, e) } : {} });
       }
     }
-  return { info: { description: "Yarnchive layout annotations", version: SCHEMA_VERSION }, licenses, categories: cats, images, annotations };
+  return { info: { description: "Hankbook layout annotations", version: SCHEMA_VERSION }, licenses, categories: cats, images, annotations };
 }
 var esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 function toAlto(doc, p, fileName = `${doc.id}-p${p.n}`) {
@@ -308,8 +313,8 @@ ${lines}
     <MeasurementUnit>${unit}</MeasurementUnit>
     <sourceImageInformation><fileName>${esc(fileName)}</fileName></sourceImageInformation>
     <Processing ID="proc1">
-      <processingStepDescription>${p.textSource === "ocr" ? `Text recognised with ${esc(p.ocrEngine ?? "OCR")}` : "Text taken from the PDF text layer"}; layout labelled in Yarnchive (${SCHEMA_VERSION}); page ${p.status === "reviewed" ? "reviewed by a person" : "not yet reviewed"}</processingStepDescription>
-      <processingSoftware><softwareName>Yarnchive</softwareName></processingSoftware>
+      <processingStepDescription>${p.textSource === "ocr" ? `Text recognised with ${esc(p.ocrEngine ?? "OCR")}` : "Text taken from the PDF text layer"}; layout labelled in Hankbook (${SCHEMA_VERSION}); page ${p.status === "reviewed" ? "reviewed by a person" : "not yet reviewed"}</processingStepDescription>
+      <processingSoftware><softwareName>Hankbook</softwareName></processingSoftware>
     </Processing>
   </Description>
   <Tags>
@@ -1456,10 +1461,10 @@ ${prettyPhotos(p)}
 ${prettyTools()}
 ${prettyIntro(p)}
 ${prettyCards(p) || "<p>No steps labelled yet.</p>"}
-<footer>${credit.map((c) => `<p>${c}</p>`).join("")}<p>Made with Yarnchive from <i>${esc2(doc.file.name)}</i>. Ticks stay in this browser.</p></footer>
+<footer>${credit.map((c) => `<p>${c}</p>`).join("")}<p>Made with Hankbook from <i>${esc2(doc.file.name)}</i>. Ticks stay in this browser.</p></footer>
 </main>
 <script>
-(${wirePretty.toString()})(document.getElementById('yc'), ${JSON.stringify(`yarnchive:${doc.id}`)});
+(${wirePretty.toString()})(document.getElementById('yc'), ${JSON.stringify(`hankbook:${doc.id}`)});
 </script>
 </body>
 </html>
@@ -1744,7 +1749,7 @@ var bool = (name) => {
   if (i >= 0) args.splice(i, 1);
   return i >= 0;
 };
-var read = (f) => JSON.parse(readFileSync(f, "utf8"));
+var read = (f) => upgradeDoc(JSON.parse(readFileSync(f, "utf8")));
 var write = (f, d) => writeFileSync(f, typeof d === "string" ? d : JSON.stringify(d, null, 1));
 var slug = (s) => s.toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 async function main() {
@@ -1769,8 +1774,8 @@ async function main() {
       history: [{ at: (/* @__PURE__ */ new Date()).toISOString(), what: "extracted text layer" }]
     };
     if (scanned) console.error("This PDF has little or no text layer: it is a scan. Run python/prepare.py (OCR with Tesseract) or open it in the annotator.");
-    write(out ?? `${doc.id}.yarnchive.json`, doc);
-    console.log(`${pages.length} pages, ${pages.reduce((a, p) => a + p.words.length, 0)} words, ${pages.reduce((a, p) => a + p.regions.length, 0)} picture regions \u2192 ${out ?? `${doc.id}.yarnchive.json`}`);
+    write(out ?? `${doc.id}.hankbook.json`, doc);
+    console.log(`${pages.length} pages, ${pages.reduce((a, p) => a + p.words.length, 0)} words, ${pages.reduce((a, p) => a + p.regions.length, 0)} picture regions \u2192 ${out ?? `${doc.id}.hankbook.json`}`);
   } else if (cmd === "prelabel") {
     for (const f of args) {
       const doc = read(f);

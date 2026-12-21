@@ -9,14 +9,14 @@ import type { YDoc } from '../core/schema';
 
 export const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '';
 export const APP_VERSION = __APP_VERSION__;
-export const REPO = 'meldjoy/yarnchive';
+export const REPO = 'meldjoy/hankbook';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 function contributorId(): string {
   try {
-    let id = localStorage.getItem('yarnchive:contributor');
-    if (!id) localStorage.setItem('yarnchive:contributor', (id = crypto.randomUUID()));
+    let id = localStorage.getItem('hankbook:contributor');
+    if (!id) localStorage.setItem('hankbook:contributor', (id = crypto.randomUUID()));
     return id;
   } catch {
     return crypto.randomUUID();
@@ -56,7 +56,7 @@ export function sharePanel(doc: YDoc): string {
   const check = canShare(doc);
   return `
     <h3>Share my corrections <span class="beta">Beta</span></h3>
-    <p class="muted small">Help Yarnchive read old patterns better. Only the words you corrected are sent, with a couple of words around each, and only when you press Send. Nothing else leaves this browser.</p>
+    <p class="muted small">Help Hankbook read old patterns better. Only the words you corrected are sent, with a couple of words around each, and only when you press Send. Nothing else leaves this browser.</p>
     ${check.ok ? '<button class="btn" data-act="share">Review what would be shared…</button>' : `<p class="warn">${esc(check.reason)}</p>`}`;
 }
 
@@ -84,7 +84,7 @@ export function openShare(doc: YDoc) {
     <div class="consent small">
       <p><b>Before you send</b></p>
       <ul>
-        <li>What's listed above goes to meldjoy's server and may be used to train Yarnchive's reader and shared in open training datasets.</li>
+        <li>What's listed above goes to meldjoy's server and may be used to train Hankbook's reader and shared in open training datasets.</li>
         <li>Nothing identifies you: your browser sends a random ID so your corrections can be grouped together. No name, email or address is collected.</li>
         <li>Only documents marked public domain, CC0 or CC BY can be shared.</li>
       </ul>
@@ -118,7 +118,7 @@ export function openShare(doc: YDoc) {
 
 // ------------------------------------------------------------------ feedback
 const TYPES = [
-  ['feature', 'Feature request', 'Something Yarnchive should do'],
+  ['feature', 'Feature request', 'Something Hankbook should do'],
   ['bug', 'Bug', 'Something went wrong or read wrong'],
   ['praise', 'Praise', 'Something you like'],
   ['question', 'Question', 'Something you want to know'],
@@ -130,7 +130,7 @@ export function openFeedback() {
   const d = dialog(
     'feedback-dlg',
     `<h2>Send feedback</h2>
-    <p class="notice"><b>Your post will be public.</b> It becomes an Issue in Yarnchive's GitHub repository, <a href="https://github.com/${REPO}/issues" target="_blank" rel="noopener">github.com/${REPO}</a>, where anyone can read it. Please don't include your name, email or other personal details.</p>
+    <p class="notice"><b>Your post will be public.</b> It becomes an Issue in Hankbook's GitHub repository, <a href="https://github.com/${REPO}/issues" target="_blank" rel="noopener">github.com/${REPO}</a>, where anyone can read it. Please don't include your name, email or other personal details.</p>
     <form id="fb-form" novalidate>
       <fieldset class="fb-types"><legend>What kind of feedback?</legend>
         ${TYPES.map(([v, l, h], i) => `<label class="fb-type"><input type="radio" name="type" value="${v}" ${i ? '' : 'required'}><span><b>${l}</b><span class="muted small">${h}</span></span></label>`).join('')}
@@ -157,7 +157,7 @@ export function openFeedback() {
     if (!API_URL) {
       // No server configured: open GitHub's own form, filled in
       const kind = TYPES.find((t) => t[0] === type)![1];
-      const q = new URLSearchParams({ title: `[${kind}] ${title}`, body: `${body}\n\n---\n_From the Yarnchive feedback form (app ${APP_VERSION})._`, labels: LABEL[type] });
+      const q = new URLSearchParams({ title: `[${kind}] ${title}`, body: `${body}\n\n---\n_From the Hankbook feedback form (app ${APP_VERSION})._`, labels: LABEL[type] });
       window.open(`https://github.com/${REPO}/issues/new?${q}`, '_blank', 'noopener');
       return d.close();
     }

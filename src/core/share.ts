@@ -13,7 +13,7 @@
 import { prelabel } from './prelabel';
 import { SCHEMA_VERSION, isRegionKind, type Entity, type Page, type YDoc } from './schema';
 
-export const SHARE_FORMAT = 'yarnchive-share/1';
+export const SHARE_FORMAT = 'hankbook-share/1';
 export const OPEN_RIGHTS = ['public-domain', 'cc0', 'cc-by'] as const;
 export const SNIPPET_MAX_WORDS = 12;
 export const CONTEXT_WORDS = 2;
