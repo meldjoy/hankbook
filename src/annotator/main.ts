@@ -528,6 +528,10 @@ function welcome() {
       <div class="cards">
         ${SAMPLES.map((x, i) => `<button class="card" data-act="sample" data-i="${i}" data-m="craft"><span class="call" title="Call number: Project Gutenberg eBook">${esc(callNumber(x.provenance))}</span><strong>${esc(x.provenance.title ?? x.label)}</strong><span>${esc([x.provenance.creator, x.provenance.date].filter(Boolean).join(', '))}</span><span class="muted">${x.kind === 'pdf' ? 'PDF' : 'Scanned pages, read here'}</span></button>`).join('')}
       </div>
+      <aside class="pg-thanks">
+        <p>These patterns come from <a href="https://www.gutenberg.org/" target="_blank" rel="noopener">Project Gutenberg</a>, whose volunteers have kept free books online since 1971. Hankbook isn't affiliated with them, but leans on their work.</p>
+        <a class="btn pg-donate" href="https://www.gutenberg.org/donate/" target="_blank" rel="noopener">Donate to Project Gutenberg</a>
+      </aside>
     </section>
     <p class="drop" id="drop">Or drop a PDF, page photos or a .hankbook.json file anywhere on this page.</p>
   </main>
@@ -539,7 +543,7 @@ const busyLayer = () => (S.busy ? `<div class="busy" role="status" aria-live="po
 const callNumber = (p: Provenance) => p.identifier ?? (/#(\d+)/.exec(p.source ?? '')?.[1] ? `PG\n${/#(\d+)/.exec(p.source ?? '')![1]}` : '');
 
 // Shown at the bottom of every screen
-const footer = () => `<footer class="site-foot"><span>A free-for-personal-use offering of meldjoy, <a href="https://www.meldjoy.co" target="_blank" rel="noopener">https://www.meldjoy.co</a></span><button class="link foot-fb" data-act="feedback">Send feedback</button></footer>`;
+const footer = () => `<footer class="site-foot"><span>A free-for-personal-use offering of meldjoy, <a href="https://www.meldjoy.co" target="_blank" rel="noopener">https://www.meldjoy.co</a></span><button class="link foot-fb" data-act="feedback">Send feedback</button><a class="foot-pg" href="https://www.gutenberg.org/donate/" target="_blank" rel="noopener">Donate to Project Gutenberg</a></footer>`;
 
 const chrome = () => `<div id="flash" role="status" aria-live="polite"></div>
   <dialog id="copy-dlg"><h2></h2><p class="muted">If the download didn't start, copy this and save it as a file.</p><textarea readonly></textarea><div class="row"><button class="btn" data-act="copy">Copy</button><button class="btn primary" data-act="close-dlg">Done</button></div></dialog>`;
