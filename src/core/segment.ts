@@ -1,6 +1,6 @@
 // Splits one row's instruction into small chunks a maker can tick off, and pulls out
 // repeat groups so they can be counted: "* K 2, P 2; repeat from * 4 times".
-// Shared by the Hankbook annotator and the Ewetelier Barn.
+// Shared by the Hankbook annotator and any app that uses the core.
 
 export type Chunk = { text: string };
 export type Segment =

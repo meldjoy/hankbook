@@ -4,7 +4,7 @@
     python export_onnx.py hankbook-lilt --out hankbook-lilt-onnx --quantize
 
 The quantized model is a few tens of MB and runs with onnxruntime-web or onnxruntime-react-native,
-so apps such as Ewetelier's Barn can read patterns without sending pages anywhere.
+so apps can read patterns without sending pages anywhere.
 """
 import argparse
 from pathlib import Path

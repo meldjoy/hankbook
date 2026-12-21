@@ -2,7 +2,7 @@
 
 Attach `Hankbook.zip` to a new chat and paste this:
 
-> This is Hankbook, an open-source (Apache-2.0) tool for turning printed knitting and crochet patterns, especially archival prints, scans and PDFs, into labelled training data and followable patterns. It's separate from my Ewetelier app, but Ewetelier's Barn uses its core library (`src/core/parse.ts`, `techniques.ts`, `segment.ts`).
+> This is Hankbook, a free-for-personal-use tool (all rights reserved, meldjoy) for turning printed knitting and crochet patterns, especially archival prints, scans and PDFs, into labelled training data and followable patterns. It's a standalone tool; other apps can use its core library (`src/core/parse.ts`, `techniques.ts`, `segment.ts`).
 > Unzip it, run `npm install && npm run build`, and read README.md.
 > First task: make the reader output of each step prettier and less like the PDF. Format rows as clear cards with:
 > - the row label and side (RS/WS)
