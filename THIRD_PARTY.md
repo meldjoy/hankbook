@@ -14,6 +14,8 @@
 | seqeval | Entity scores | MIT |
 | LiLT (SCUT-DLVCLab/lilt-roberta-en-base) | Default base model | MIT |
 | Noto Emoji “Ball of Yarn” (U+1F9F6) and “Open Book” (U+1F4D6) by Google | App, favicon and extension icon | Apache-2.0 |
+| Libre Caslon Text, by Impallari Type (via `@fontsource/libre-caslon-text`) | Headings and prose in the app, bundled with it | SIL Open Font License 1.1 |
+| Atkinson Hyperlegible, by the Braille Institute (via `@fontsource/atkinson-hyperlegible`) | Steps, buttons and labels in the app, bundled with it | SIL Open Font License 1.1 |
 
 Sample and seed pages come from public-domain pattern books on Project Gutenberg (#26113, #62882, #62482 and others).
 They are in the public domain in the United States.

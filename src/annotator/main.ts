@@ -2,6 +2,12 @@
 // and steps, review page by page, and export training data. Everything stays in this
 // browser until you export it.
 import { migrated } from './migrate';
+// Typefaces travel with the app (nothing is fetched from a font service): Libre Caslon for
+// headings and prose, Atkinson Hyperlegible for steps and controls
+import '@fontsource/libre-caslon-text/latin-400.css';
+import '@fontsource/libre-caslon-text/latin-400-italic.css';
+import '@fontsource/atkinson-hyperlegible/latin-400.css';
+import '@fontsource/atkinson-hyperlegible/latin-700.css';
 import './style.css';
 
 import { strToU8 } from 'fflate';
@@ -520,7 +526,7 @@ function welcome() {
       <h2>Public-domain patterns to try</h2>
       <p class="wip-note"><b>Antique patterns are a work in progress.</b> Old wording, worn scans and unusual layouts don't always read right yet. If a row looks wrong, check it against the printed page, and fix it in Improve Hankbook to help the next maker.</p>
       <div class="cards">
-        ${SAMPLES.map((x, i) => `<button class="card" data-act="sample" data-i="${i}" data-m="craft"><strong>${esc(x.provenance.title ?? x.label)}</strong><span>${esc([x.provenance.creator, x.provenance.date].filter(Boolean).join(' · '))}</span><span class="muted">${x.kind === 'pdf' ? 'PDF' : 'Scanned pages, read here'}</span></button>`).join('')}
+        ${SAMPLES.map((x, i) => `<button class="card" data-act="sample" data-i="${i}" data-m="craft"><span class="call" title="Call number: Project Gutenberg eBook">${esc(callNumber(x.provenance))}</span><strong>${esc(x.provenance.title ?? x.label)}</strong><span>${esc([x.provenance.creator, x.provenance.date].filter(Boolean).join(', '))}</span><span class="muted">${x.kind === 'pdf' ? 'PDF' : 'Scanned pages, read here'}</span></button>`).join('')}
       </div>
     </section>
     <p class="drop" id="drop">Or drop a PDF, page photos or a .hankbook.json file anywhere on this page.</p>
@@ -529,6 +535,9 @@ function welcome() {
 }
 
 const busyLayer = () => (S.busy ? `<div class="busy" role="status" aria-live="polite"><div class="spinner"></div><p id="busy-msg">${esc(S.busy)}</p></div>` : '');
+// The number written on a sample's catalog card: its identifier, or its Project Gutenberg eBook number
+const callNumber = (p: Provenance) => p.identifier ?? (/#(\d+)/.exec(p.source ?? '')?.[1] ? `PG\n${/#(\d+)/.exec(p.source ?? '')![1]}` : '');
+
 // Shown at the bottom of every screen
 const footer = () => `<footer class="site-foot"><span>A free-for-personal-use offering of meldjoy, <a href="https://www.meldjoy.co" target="_blank" rel="noopener">https://www.meldjoy.co</a></span><button class="link foot-fb" data-act="feedback">Send feedback</button></footer>`;
 
