@@ -4,7 +4,7 @@
 
 It's a separate utility that other apps can call from their pattern libraries (see [Using it from an app](#using-it-from-an-app)).
 
-Licence: Copyright (c) 2026 meldjoy. All rights reserved; free for personal, non-commercial use (see `LICENSE`). Every dependency is open source (see `THIRD_PARTY.md`).
+Licence: Copyright (c) 2026 meldjoy AI LLC. All rights reserved; free for personal, non-commercial use (see `LICENSE`). Every dependency is open source (see `THIRD_PARTY.md`).
 
 ## What's here
 
